@@ -70,6 +70,7 @@ export function carRenewalVehicle(contract: RenewableContract) {
     fiscalPower: number(contract.vehicle.puissance_fiscale),
     circulationArea: text(contract.vehicle.zone_circulation_principale),
     usage: usages[String(contract.vehicle.usage)] ?? "" as const,
+    hasTransportLicence: optionalBoolean(contract.vehicle.possede_licence_transport),
   };
 }
 

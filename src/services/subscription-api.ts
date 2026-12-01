@@ -1,3 +1,4 @@
+import { explicationDta } from "./automobile-dta";
 import type { Contract, InsuranceProduct, Offer, PaymentSchedule, PortalStore, Proposal } from "../types/domain";
 import { ErreurApi } from "./authentication-api";
 import { mapPersonalCoverage, mapRcAdjustment } from "./offer-pricing";
@@ -114,6 +115,7 @@ function mapOffer(item: OffreApi): Offer {
     taxes: lireMontant("taxes_xaf"),
     cemacCard: lireMontant("carte_cemac_xaf"),
     dta: lireMontant("dta_xaf"),
+    dtaExplanation: explicationDta(detail.dta),
     otherFees: lireMontant("autres_frais_xaf"),
     total: lireMontant("prime_ttc_xaf"),
     rcAdjustment: mapRcAdjustment(detail.correction_rc),

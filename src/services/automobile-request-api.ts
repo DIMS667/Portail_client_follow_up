@@ -321,6 +321,7 @@ function construireEntree(data: Partial<InsuranceRequest>) {
       numero_chassis: auto.vehicle.chassisNumber,
       zone_circulation_principale: auto.vehicle.circulationArea,
       usage: usagesVoitureVersApi[auto.vehicle.usage],
+      possede_licence_transport: auto.vehicle.hasTransportLicence ?? null,
       valeur_estimee: auto.vehicle.estimatedValue,
       transporte_matieres_inflammables: auto.vehicle.carriesFlammableMaterials,
       possede_remorque: auto.vehicle.hasTrailer,
@@ -390,6 +391,7 @@ function versDemandePortail(api: DemandeAutomobileApi): InsuranceRequest {
           energy: vehicule.energie === "diesel" ? "diesel" : "petrol",
           fiscalPower: Number(vehicule.puissance_fiscale),
           usage: usagesVoitureDepuisApi[String(vehicule.usage)] ?? "cat1_tourism",
+          hasTransportLicence: typeof vehicule.possede_licence_transport === "boolean" ? vehicule.possede_licence_transport : null,
         },
         coverage: { ...couverture, guarantees: couverture.guarantees as AutoGuarantee[] },
       };

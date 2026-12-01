@@ -24,6 +24,7 @@ import { PageHeader } from "../components/portal-ui";
 import { formatDate, formatFcfa } from "../services/portal-service";
 import { carLicenceCategories, driverOccupationLabel, validateAutomobileDriver } from "../services/automobile-driver";
 import { obtenirContratsRenouvelables } from "../services/automobile-request-api";
+import { concerneLicenceTransport, montantDta } from "../services/automobile-dta";
 import { carRenewalVehicle, isRenewalDue, type RenewableContract } from "../services/contract-renewal";
 import {
   AUTO_REGISTRATION_PATTERN,
@@ -199,6 +200,7 @@ interface AutoRequestFormState {
     chassisNumber: string;
     circulationArea: string;
     usage: AutoVehicleUsage | "";
+    hasTransportLicence: boolean | null;
     estimatedValue: string;
     carriesFlammableMaterials: boolean | null;
     hasTrailer: boolean | null;
@@ -235,6 +237,7 @@ const initialForm: AutoRequestFormState = {
     chassisNumber: "",
     circulationArea: "",
     usage: "",
+    hasTransportLicence: null,
     estimatedValue: "",
     carriesFlammableMaterials: null,
     hasTrailer: null,
@@ -312,6 +315,7 @@ function validateStep(step: number, form: AutoRequestFormState, renewableContrac
     if (!CHASSIS_NUMBER_PATTERN.test(form.vehicle.chassisNumber)) errors["vehicle-chassis-number"] = "Le numéro de châssis doit contenir exactement 17 caractères alphanumériques.";
     if (!form.vehicle.circulationArea) errors["vehicle-circulation-area"] = "Choisissez la zone principale de circulation.";
     if (!form.vehicle.usage) errors["vehicle-usage"] = "Choisissez l’usage du véhicule.";
+    if (concerneLicenceTransport(form.vehicle.usage) && form.vehicle.hasTransportLicence === null) errors["vehicle-transport-licence"] = "Indiquez si le véhicule possède une licence de transport (LT).";
     if (form.vehicle.estimatedValue && (!Number.isFinite(estimatedValue) || estimatedValue <= 0)) errors["vehicle-estimated-value"] = "Indiquez une valeur positive ou laissez ce champ vide.";
     if (form.vehicle.carriesFlammableMaterials === null) errors["vehicle-flammable"] = "Indiquez si le véhicule transporte des matières inflammables.";
     if (form.vehicle.hasTrailer === null) errors["vehicle-trailer"] = "Indiquez si le véhicule utilise une remorque.";
@@ -329,6 +333,7 @@ const focusTargets: Record<string, string> = {
   "request-type": "request-type-new_vehicle",
   duration: "duration-options",
   "has-vignette": "has-vignette-yes",
+  "vehicle-transport-licence": "vehicle-transport-licence-yes",
 };
 
 export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "Changer d’assurance" }: { onBack: () => void; onSubmit: (data: Partial<InsuranceRequest>) => Promise<void> | void; insuredPerson?: import("../types/domain").AutomobilePartySnapshot; backLabel?: string }) {
@@ -345,6 +350,9 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
   const [renewalRefresh, setRenewalRefresh] = useState(0);
   const eligibleRenewals = renewalContracts.filter(contract => contract.vehicleKind === "car" && isRenewalDue(contract.expirationDate, currentLocalDate()));
   const availableSeatCounts = totalSeatOptionsForUsage(form.vehicle.usage);
+  const tarifDta = form.vehicle.usage && (!concerneLicenceTransport(form.vehicle.usage) || form.vehicle.hasTransportLicence !== null)
+    ? montantDta(form.vehicle.usage, Number(form.vehicle.fiscalPower), form.vehicle.hasTransportLicence)
+    : undefined;
 
   useEffect(() => {
     let active = true;
@@ -387,6 +395,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
         vehicle: {
           ...current.vehicle,
           usage,
+          hasTransportLicence: concerneLicenceTransport(usage) ? current.vehicle.hasTransportLicence : null,
           seatCount: normalizedSeatCountForUsage(usage, current.vehicle.seatCount),
         },
         coverage: {
@@ -399,6 +408,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
       };
     });
     clearError("vehicle-usage");
+    clearError("vehicle-transport-licence");
     clearError("vehicle-seat-count");
     clearError("duration");
   };
@@ -515,6 +525,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
         chassisNumber: form.vehicle.chassisNumber.trim().toUpperCase(),
         circulationArea: form.vehicle.circulationArea,
         usage: form.vehicle.usage as AutoVehicleUsage,
+        hasTransportLicence: concerneLicenceTransport(form.vehicle.usage) ? form.vehicle.hasTransportLicence : null,
         estimatedValue: form.vehicle.estimatedValue ? Number(form.vehicle.estimatedValue) : null,
         carriesFlammableMaterials: Boolean(form.vehicle.carriesFlammableMaterials),
         hasTrailer: Boolean(form.vehicle.hasTrailer),
@@ -763,6 +774,12 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
               </label>
             </div>
             <div className="auto-request-vehicle-questions">
+              {concerneLicenceTransport(form.vehicle.usage) && <div>
+                <BinaryChoice id="vehicle-transport-licence" legend="Le véhicule possède-t-il une licence de transport (LT) ?" value={form.vehicle.hasTransportLicence} error={errors["vehicle-transport-licence"]} onChange={value => { updateVehicle("hasTransportLicence", value); clearError("vehicle-transport-licence"); }} required />
+                <p className="auto-request-field-help">Sans licence de transport, le tarif général de la DTA s’applique. Votre demande reste possible.</p>
+                {form.vehicle.hasTransportLicence === true && <p className="auto-request-field-help">Vous pourrez déposer la licence de transport dans les Documents de votre dossier.</p>}
+              </div>}
+              {tarifDta !== undefined && <p className="self-start rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700" role="status">DTA pour cette puissance fiscale : <strong>{formatFcfa(tarifDta)}</strong> ({concerneLicenceTransport(form.vehicle.usage) && form.vehicle.hasTransportLicence ? "tarif avec LT" : "tarif général"}).</p>}
               <BinaryChoice id="vehicle-flammable" legend="Le véhicule transporte-t-il des matières inflammables ?" value={form.vehicle.carriesFlammableMaterials} error={errors["vehicle-flammable"]} onChange={(value) => { updateVehicle("carriesFlammableMaterials", value); clearError("vehicle-flammable"); }} required />
               <BinaryChoice id="vehicle-trailer" legend="Le véhicule utilise-t-il une remorque ?" value={form.vehicle.hasTrailer} error={errors["vehicle-trailer"]} onChange={(value) => { updateVehicle("hasTrailer", value); clearError("vehicle-trailer"); }} required />
             </div>
@@ -838,6 +855,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 ["Véhicule", `${form.vehicle.brand} ${form.vehicle.model}`], ["Première mise en circulation", formatDate(form.vehicle.firstRegistrationDate)],
                 ["Immatriculation", form.vehicle.registration.toUpperCase()], ["Énergie", form.vehicle.energy ? energyLabels[form.vehicle.energy] : "Non renseignée"],
                 ["Puissance fiscale", `${form.vehicle.fiscalPower} CV`], ["Nombre de places", form.vehicle.seatCount], ["Numéro de châssis", form.vehicle.chassisNumber.toUpperCase()], ["Usage", form.vehicle.usage ? usageLabels[form.vehicle.usage] : "Non renseigné"],
+                ...(concerneLicenceTransport(form.vehicle.usage) ? [["Licence de transport (LT)", form.vehicle.hasTransportLicence ? "Oui" : "Non — tarif général de la DTA"]] as Array<[string, string]> : []),
                 ["Zone de circulation", form.vehicle.circulationArea ? `Zone ${form.vehicle.circulationArea}` : "Non renseignée"],
                 ["Matières inflammables", form.vehicle.carriesFlammableMaterials ? "Oui" : "Non"], ["Remorque", form.vehicle.hasTrailer ? "Oui" : "Non"],
                 ["Valeur estimée", form.vehicle.estimatedValue ? formatFcfa(Number(form.vehicle.estimatedValue)) : "Non renseignée"],

@@ -107,6 +107,7 @@ export interface SelfServiceAutomobileInsuranceRequestData {
     chassisNumber: string;
     circulationArea: string;
     usage: AutoVehicleUsage;
+    hasTransportLicence?: boolean | null;
     estimatedValue: number | null;
     carriesFlammableMaterials: boolean;
     hasTrailer: boolean;
@@ -246,7 +247,7 @@ export interface Proposal { id: string; reference: string; requestId: string; of
 export interface PersonalCoverageCapitals { death: number; disability: number; treatment: number; }
 export interface OfferGuaranteePrice { code?: string | null; label: string; premium: number; annualPremium?: number | null; capital?: string | null; deductible?: string | null; personalCoverage?: PersonalCoverageCapitals; }
 export interface OfferRcAdjustment { originalPremium: number; rate: number; adjustment: number; adjustedPremium: number; reasons: string[]; referenceDate: string; }
-export interface OfferPricingBreakdown { guarantees: OfferGuaranteePrice[]; netPremium: number; accessories: number; asacFile: number; taxBase: number; taxRate: number; taxes: number; cemacCard: number; dta: number; otherFees: number; total: number; rcAdjustment?: OfferRcAdjustment; }
+export interface OfferPricingBreakdown { guarantees: OfferGuaranteePrice[]; netPremium: number; accessories: number; asacFile: number; taxBase: number; taxRate: number; taxes: number; cemacCard: number; dta: number; dtaExplanation?: string; otherFees: number; total: number; rcAdjustment?: OfferRcAdjustment; }
 export interface Offer { id: string; reference: string; proposalId: string; product: string; premium: number; duration: string; effectiveDate: string; deductible: number; guarantees: string[]; options: string[]; exclusions: string[]; requiredDocuments: string[]; pricingBreakdown?: OfferPricingBreakdown; requestReference?: string; recommended?: boolean; selected?: boolean; advice?: string; }
 export interface ClientDocument { requestReference?: string; insuredName?: string; id: string; title: string; category: string; type: string; ownerId: string; status: DocumentStatus; slotId?: string; fileName?: string; date?: string; correctionMessage?: string; downloadUrl?: string; contentUrl?: string; }
 export interface PaymentFraction { startMonth: number; durationMonths: number; periodStart?: string; periodEnd?: string; }
