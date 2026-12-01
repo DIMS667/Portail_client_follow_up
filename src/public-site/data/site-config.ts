@@ -26,7 +26,7 @@ export const siteConfig: SiteConfig = {
   address: "12830 Yaoundé, Odza, entrée Koweït",
   openingHours: "",
   whatsapp: "",
-  facebook: "",
+  facebook: "https://web.facebook.com/profile.php?id=61596907178308",
   linkedin: "https://www.linkedin.com/company/follow-up-insurance-sarl/",
   instagram: "",
 };

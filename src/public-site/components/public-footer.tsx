@@ -2,7 +2,7 @@ import { BrandLogo } from "../../components/brand-logo";
 import { publicPageLinks, solutionSummaries } from "../data/public-pages";
 import { siteConfig } from "../data/site-config";
 import { PublicLink } from "./public-link";
-import { LinkedInLink } from "./linkedin-link";
+import { SocialLinks } from "./social-links";
 
 export function PublicFooter() {
   const contactItems = [
@@ -21,7 +21,7 @@ export function PublicFooter() {
           </PublicLink>
           <p>{siteConfig.signature}</p>
           <span>Conseil, choix et accompagnement pour avancer avec plus de sérénité.</span>
-          <LinkedInLink />
+          <SocialLinks />
         </div>
 
         <div className="public-footer__column">

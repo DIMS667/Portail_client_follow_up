@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { usePortal } from "../../app/portal-context";
 import { envoyerDemandeContact } from "../../services/contact-api";
 import { PublicLink } from "../components/public-link";
-import { LinkedInLink } from "../components/linkedin-link";
+import { SocialLinks } from "../components/social-links";
 import { isQuoteCta } from "../data/quote-cta";
 import { PublicPageShell } from "../components/public-page-shell";
 import { ResponsivePublicImage } from "../components/responsive-public-image";
@@ -536,7 +536,7 @@ export function ContactPublicPage() {
           <div className="public-contact-details">
             <div className="public-page-heading"><SectionLabel>À votre écoute</SectionLabel><h2>Choisissez le canal qui vous convient.</h2><p>Ne transmettez pas de données médicales ou bancaires dans ce premier message.</p></div>
             {channels.map(({ icon: Icon, title, content }) => <article key={title}><span><Icon size={21} aria-hidden="true" /></span><h2>{title}</h2>{content}</article>)}
-            <LinkedInLink />
+            <SocialLinks />
           </div>
           <form className="public-contact-form" onSubmit={submit}>
             <h2>Décrivez votre besoin</h2><p>Les champs marqués d’un astérisque sont obligatoires.</p>
