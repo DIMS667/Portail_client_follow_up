@@ -168,7 +168,7 @@ export function mettreAJourMonCompte(entree: {
       preferences_notifications: {
         email: entree.preferences.email,
         whatsapp: entree.preferences.whatsapp,
-        application: entree.preferences.inApp,
+        application: true,
       },
     }),
   });
@@ -219,7 +219,7 @@ export function appliquerCompteAuthentifie(store: PortalStore, compte: CompteCli
         preferences: {
           email: compte.preferences_notifications.email,
           whatsapp: compte.preferences_notifications.whatsapp,
-          inApp: compte.preferences_notifications.application,
+          inApp: true,
         },
       } : {}),
     },
