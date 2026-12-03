@@ -6,6 +6,7 @@ import { PageHeader } from "../components/portal-ui";
 import { fusionnerDemandesAutomobile, obtenirDemandesAutomobile } from "../services/automobile-request-api";
 import {
   creerFluxMessages,
+  confirmerLectureMessages,
   envoyerMessage,
   listerMessages,
   type MessageConversation,
@@ -31,6 +32,24 @@ export function ConversationPage({ requestReference }: { requestReference: strin
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const finRef = useRef<HTMLDivElement>(null);
+  const lectureConfirmee = useRef("");
+
+  useEffect(() => {
+    const confirmer = () => {
+      if (!request || document.visibilityState !== "visible" || !document.hasFocus()) return;
+      const dernier = [...messages].reverse().find(message => message.type_auteur === "courtier");
+      const cle = dernier ? `${requestReference}:${dernier.id}` : "";
+      if (!dernier || lectureConfirmee.current === cle) return;
+      lectureConfirmee.current = cle;
+      void confirmerLectureMessages(requestReference, dernier.id).catch(() => {
+        if (lectureConfirmee.current === cle) lectureConfirmee.current = "";
+      });
+    };
+    confirmer();
+    window.addEventListener("focus", confirmer);
+    document.addEventListener("visibilitychange", confirmer);
+    return () => { window.removeEventListener("focus", confirmer); document.removeEventListener("visibilitychange", confirmer); };
+  }, [messages, requestReference, request?.id]);
 
   const actualiser = async (silencieux = false) => {
     if (!silencieux) setChargement(true);

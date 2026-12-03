@@ -44,6 +44,7 @@ async function requete<T>(path: string, options: RequestInit = {}): Promise<T> {
     }
     throw new ErreurApi(message, response.status);
   }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
@@ -61,4 +62,12 @@ export function envoyerMessage(reference: string, contenu: string) {
 
 export function creerFluxMessages() {
   return new EventSource(`${BASE_URL}/flux`, { withCredentials: true });
+}
+
+export function confirmerLectureMessages(reference: string, dernierMessageId: string) {
+  return requete<void>(`/${encodeURIComponent(reference)}/lecture`, {
+    method: "POST",
+    headers: csrfHeader(),
+    body: JSON.stringify({ dernier_message_id: dernierMessageId }),
+  });
 }

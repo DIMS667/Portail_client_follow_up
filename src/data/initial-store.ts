@@ -13,7 +13,7 @@ export function createInitialStore(): PortalStore {
       email: "",
       address: "",
       city: "",
-      preferences: { email: true, whatsapp: false, inApp: true },
+      preferences: { email: false, whatsapp: false, inApp: true },
     },
     advisor: {
       id: "followup-team",
