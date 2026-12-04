@@ -86,7 +86,7 @@ export function mapPaymentRecord(record: PaymentApiRecord): Payment {
     phone: record.numero_telephone || undefined,
     operator: record.operateur ?? undefined,
     ussdCode: record.code_ussd ?? undefined,
-    source: record.source ?? "campay",
+    source: record.source ?? "historique",
     transactionReference: record.reference_transaction ?? undefined,
     confirmedAt: record.confirme_le ?? undefined,
     fraction,

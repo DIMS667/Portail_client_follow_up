@@ -1,3 +1,4 @@
+import { estSaisieBackoffice } from "../services/saisie-backoffice";
 import { MetierSelect } from "../components/metier-select";
 import { trouverMetier } from "../services/metiers";
 import { profileParty } from "../services/request-beneficiary";
@@ -153,9 +154,10 @@ const initialForm: MotoRequestFormState = {
 };
 
 function loadDraft(): MotoDraft {
+  if (estSaisieBackoffice()) return { mode: "self", step: 0, form: initialForm };
   if (typeof window === "undefined") return { mode: null, step: 0, form: initialForm };
   try {
-    const saved = JSON.parse(window.sessionStorage.getItem(DRAFT_KEY) ?? "null") as Partial<MotoDraft> | null;
+    const saved = JSON.parse((estSaisieBackoffice() ? null : window.sessionStorage.getItem(DRAFT_KEY)) ?? "null") as Partial<MotoDraft> | null;
     const savedForm = saved?.form as Partial<MotoRequestFormState> | undefined;
     return {
       mode: saved?.mode === "self" || saved?.mode === "broker" ? saved.mode : null,
@@ -256,7 +258,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
 
   useEffect(() => {
     try {
-      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      if (!estSaisieBackoffice()) window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
     } catch {
       // The form still works when browser storage is unavailable.
     }
@@ -311,13 +313,14 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
     setDraft((current) => ({ ...current, mode: nextMode, step: 0 }));
   };
   const returnToModeSelection = () => {
+    if (estSaisieBackoffice()) { onBack(); return; }
     setErrors({});
     setDraft((current) => ({ ...current, mode: null, step: 0 }));
   };
   const handleTopBack = () => step === 0 ? returnToModeSelection() : goToPreviousStep();
   const clearSavedDraft = () => {
     try {
-      window.sessionStorage.removeItem(DRAFT_KEY);
+      if (!estSaisieBackoffice()) window.sessionStorage.removeItem(DRAFT_KEY);
     } catch {
       // Nothing to clean up when browser storage is unavailable.
     }
@@ -484,7 +487,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
         }} error={errors["delegated-message"]} placeholder="Exemple : je souhaite assurer ma moto et être accompagné pour choisir les garanties adaptées…" required rows={8} />
         <div className="auto-request-helper"><CircleHelp size={17} /> Votre gestionnaire pourra vous demander des précisions ou des documents avant de préparer ses propositions.</div>
         {submissionError && <div className="form-alert error" role="alert"><CircleAlert size={18} /> {submissionError}</div>}
-        <div className="auto-request-save"><Save size={15} /><span>Brouillon enregistré automatiquement pendant cette session</span></div>
+        {!estSaisieBackoffice() && <div className="auto-request-save"><Save size={15} /><span>Brouillon enregistré automatiquement pendant cette session</span></div>}
         <div className="flow-actions auto-request-actions"><button className="button button-secondary" type="button" onClick={returnToModeSelection}>Retour</button><button className="button button-primary" type="submit" disabled={submitting}>{submitting ? "Transmission…" : "Transmettre au gestionnaire"} {!submitting && <ChevronRight size={18} />}</button></div>
       </form>
     </div>;
@@ -685,7 +688,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
 
         {Object.keys(errors).length > 0 && <div className="form-alert error auto-request-error-summary" role="alert"><CircleAlert size={18} /><span>Vérifiez les champs signalés avant de continuer.</span></div>}
         {submissionError && <div className="form-alert error auto-request-error-summary" role="alert"><CircleAlert size={18} /><span>{submissionError}</span></div>}
-        <div className="auto-request-save"><Save size={15} /><span>Brouillon enregistré automatiquement pendant cette session</span></div>
+        {!estSaisieBackoffice() && <div className="auto-request-save"><Save size={15} /><span>Brouillon enregistré automatiquement pendant cette session</span></div>}
         <div className="flow-actions auto-request-actions">
           {step > 0 && <button className="button button-secondary" type="button" onClick={goToPreviousStep}><ChevronLeft size={18} /> Précédent</button>}
           <button className="button button-primary" type="submit" disabled={submitting}>{submitting ? "Transmission…" : step === STEP_LABELS.length - 1 ? "Envoyer ma demande" : "Continuer"}{!submitting && step < STEP_LABELS.length - 1 && <ChevronRight size={18} />}</button>

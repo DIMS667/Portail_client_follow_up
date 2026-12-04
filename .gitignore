@@ -48,3 +48,5 @@ next-env.d.ts
 /audit-before/
 /audit-after/
 *.md
+
+/dist-saisie/

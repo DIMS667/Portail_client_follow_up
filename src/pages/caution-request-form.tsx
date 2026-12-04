@@ -1,3 +1,4 @@
+import { useRequestSubmission, type SubmitRequest } from "../services/use-request-submission";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -21,7 +22,7 @@ type CautionType = "soumission" | "bonne_fin" | "retenue_garantie" | "avance_dem
 interface CautionRequestFormProps {
   backLabel?: string;
   onBack: () => void;
-  onSubmit: (data: Partial<InsuranceRequest>) => void;
+  onSubmit: SubmitRequest;
 }
 
 interface RequiredDocument {
@@ -110,6 +111,7 @@ function RequiredMark() {
 }
 
 export function CautionRequestForm({ backLabel = "Choisir un autre parcours", onBack, onSubmit }: CautionRequestFormProps) {
+  const {submit: transmettre,submitting,submissionError}=useRequestSubmission(onSubmit);
   const [cautionType, setCautionType] = useState<CautionType | "">("");
   const [values, setValues] = useState(initialValues);
   const [comments, setComments] = useState("");
@@ -131,7 +133,7 @@ export function CautionRequestForm({ backLabel = "Choisir un autre parcours", on
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedType) return;
-    onSubmit({
+    void transmettre({
       product: "caution",
       productLabel: "Assurance caution",
       coverage: selectedType.label,
@@ -235,7 +237,8 @@ export function CautionRequestForm({ backLabel = "Choisir un autre parcours", on
         </section>
 
         <div className="form-alert info"><CircleAlert size={18} /> Après l’envoi de la demande, transmettez ces pièces dans les rubriques correspondantes de l’espace Documents.</div>
-        <div className="flow-actions"><button className="button button-secondary" type="button" onClick={onBack}>{backLabel}</button><button className="button button-primary" type="submit"><ShieldCheck size={17} /> Envoyer ma demande <ChevronRight size={18} /></button></div>
+        {submissionError && <p role="alert" className="form-alert error">{submissionError}</p>}
+        <div className="flow-actions"><button className="button button-secondary" type="button" onClick={onBack}>{backLabel}</button><button className="button button-primary" type="submit" disabled={submitting}><ShieldCheck size={17} /> Envoyer ma demande <ChevronRight size={18} /></button></div>
       </form>
     </div>
   );

@@ -1,3 +1,4 @@
+import { estSaisieBackoffice, appelerSaisieBackoffice } from "./saisie-backoffice";
 import { beneficiaryToApi, beneficiaryFromApi, type BeneficiaryApi } from "./request-beneficiary";
 import type { InsuranceProduct, InsuranceRequest, RequestStatus, StatusEvent } from "../types/domain";
 
@@ -69,6 +70,7 @@ function csrfHeaders(): HeadersInit {
 }
 
 async function request<T>(options: RequestInit = {}): Promise<T> {
+  if (estSaisieBackoffice()) return appelerSaisieBackoffice<T>("generale", options.body ? JSON.parse(String(options.body)) : undefined);
   let response: Response;
   try {
     response = await fetch(BASE_URL, {

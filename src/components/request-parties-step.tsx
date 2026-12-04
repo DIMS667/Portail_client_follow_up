@@ -1,3 +1,4 @@
+import { estSaisieBackoffice } from "../services/saisie-backoffice";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, FileText, Mail, PencilLine, Phone, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import { usePortal } from "../app/portal-context";
@@ -9,6 +10,7 @@ import "./request-parties-step.css";
 
 export function RequestPartiesStep({ onConfirm }: { onConfirm: (value: RequestBeneficiary) => void }) {
   const { store, updateStore } = usePortal();
+  const saisieAgence = estSaisieBackoffice();
   const [kind, setKind] = useState<"self" | "other" | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -57,18 +59,18 @@ export function RequestPartiesStep({ onConfirm }: { onConfirm: (value: RequestBe
 
   if (!kind) return (
     <div className="page-stack beneficiary-page">
-      <PageHeader eyebrow="Nouvelle demande" title="Qui souhaitez-vous assurer ?" description="Choisissez la personne à couvrir. Nous adapterons la demande à votre situation." />
+      <PageHeader eyebrow="Nouvelle demande" title={saisieAgence ? "Qui le client souhaite-t-il assurer ?" : "Qui souhaitez-vous assurer ?"} description="Choisissez la personne à couvrir. Nous adapterons la demande à votre situation." />
       <section className="beneficiary-choice-surface" aria-label="Choisir la personne assurée">
         <div className="beneficiary-choice-heading"><span><UserRound size={18} aria-hidden="true" /> Personne assurée</span><small>Première étape de votre demande</small></div>
         <div className="beneficiary-choices">
           <button className="beneficiary-option" type="button" onClick={() => setKind("self")}>
             <span className="beneficiary-option-icon"><UserRound size={28} strokeWidth={1.7} aria-hidden="true" /></span>
-            <span className="beneficiary-option-copy"><strong>Je m’assure</strong><span>Une assurance pour moi, avec les informations de mon profil.</span></span>
-            <span className="beneficiary-option-action">Vérifier mes informations <ArrowRight size={18} aria-hidden="true" /></span>
+            <span className="beneficiary-option-copy"><strong>{saisieAgence ? "Le client s’assure" : "Je m’assure"}</strong><span>{saisieAgence ? "Reprendre les informations du client sélectionné." : "Une assurance pour moi, avec les informations de mon profil."}</span></span>
+            <span className="beneficiary-option-action">{saisieAgence ? "Vérifier les informations du client" : "Vérifier mes informations"} <ArrowRight size={18} aria-hidden="true" /></span>
           </button>
           <button className="beneficiary-option beneficiary-option--other" type="button" onClick={() => setKind("other")}>
             <span className="beneficiary-option-icon"><UsersRound size={28} strokeWidth={1.7} aria-hidden="true" /></span>
-            <span className="beneficiary-option-copy"><strong>J’assure une autre personne</strong><span>Une assurance pour un proche, dont je suivrai le dossier depuis mon compte.</span></span>
+            <span className="beneficiary-option-copy"><strong>{saisieAgence ? "Le client assure une autre personne" : "J’assure une autre personne"}</strong><span>{saisieAgence ? "Distinguer le souscripteur de la personne couverte." : "Une assurance pour un proche, dont je suivrai le dossier depuis mon compte."}</span></span>
             <span className="beneficiary-option-action">Renseigner ses informations <ArrowRight size={18} aria-hidden="true" /></span>
           </button>
         </div>
@@ -80,13 +82,13 @@ export function RequestPartiesStep({ onConfirm }: { onConfirm: (value: RequestBe
   return (
     <div className="page-stack beneficiary-page">
       <button className="back-link beneficiary-back" type="button" disabled={saving} onClick={() => { setKind(null); setError(""); setConfirmed(false); setEditing(false); setFirstName(store.client.firstName); setLastName(store.client.lastName); setPhone(store.client.phone); }}><ArrowLeft size={17} aria-hidden="true" /> Changer de choix</button>
-      <PageHeader eyebrow="Personne assurée" title={kind === "self" ? "Vérifiez vos informations" : "Qui est la personne à assurer ?"} description={kind === "self" ? "Votre nom et votre numéro de contact seront repris dans votre demande, sans ressaisie." : "Renseignez son identité. Vous restez le souscripteur et suivez le dossier depuis votre compte."} />
+      <PageHeader eyebrow="Personne assurée" title={kind === "self" ? (saisieAgence ? "Vérifiez les informations du client" : "Vérifiez vos informations") : "Qui est la personne à assurer ?"} description={kind === "self" ? "Votre nom et votre numéro de contact seront repris dans votre demande, sans ressaisie." : "Renseignez son identité. Vous restez le souscripteur et suivez le dossier depuis votre compte."} />
       {error && <div role="alert" className="form-alert error">{error}</div>}
       <div className={`beneficiary-details${kind === "other" ? " beneficiary-details--other" : ""}`}>
         <section className={`beneficiary-account${editingProfile ? " is-editing" : ""}`} aria-labelledby="beneficiary-account-title">
           <div className="beneficiary-section-heading">
             <span className="beneficiary-avatar" aria-hidden="true">{initials || <UserRound size={23} />}</span>
-            <div><small>Votre compte</small><h2 id="beneficiary-account-title">{kind === "self" ? "Mes informations" : "Souscripteur du dossier"}</h2></div>
+            <div><small>{saisieAgence ? "Client sélectionné" : "Votre compte"}</small><h2 id="beneficiary-account-title">{kind === "self" && !saisieAgence ? "Mes informations" : "Souscripteur du dossier"}</h2></div>
             {!editingProfile && <button className="beneficiary-edit" type="button" aria-label="Modifier mon profil" onClick={() => { setEditing(true); setConfirmed(false); setError(""); }}><PencilLine size={16} aria-hidden="true" /><span>Modifier mon profil</span></button>}
           </div>
           {editingProfile ? (
@@ -110,7 +112,7 @@ export function RequestPartiesStep({ onConfirm }: { onConfirm: (value: RequestBe
                 <div><dt><Phone size={14} aria-hidden="true" /> Téléphone</dt><dd>{store.client.phone}</dd></div>
                 <div><dt><Mail size={14} aria-hidden="true" /> E-mail</dt><dd>{store.client.email}</dd></div>
               </dl>
-              {kind === "self" && <label className={`beneficiary-confirmation${confirmed ? " is-confirmed" : ""}`}><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} /><span>Je confirme que mon nom et mon numéro de téléphone sont corrects.</span>{confirmed && <Check size={18} aria-hidden="true" />}</label>}
+              {kind === "self" && <label className={`beneficiary-confirmation${confirmed ? " is-confirmed" : ""}`}><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} /><span>{saisieAgence ? "Je confirme l’identité et le numéro de contact du client." : "Je confirme que mon nom et mon numéro de téléphone sont corrects."}</span>{confirmed && <Check size={18} aria-hidden="true" />}</label>}
             </>
           )}
         </section>
@@ -124,13 +126,13 @@ export function RequestPartiesStep({ onConfirm }: { onConfirm: (value: RequestBe
                 return <label htmlFor={`beneficiary-insured-${field}`} key={field}><span>{label} {required ? <span className="beneficiary-required" aria-hidden="true">*</span> : <small>(facultatif)</small>}</span><input id={`beneficiary-insured-${field}`} type={type} value={insured[field]} onChange={event => setInsured(current => ({ ...current, [field]: event.target.value }))} required={required} maxLength={field === "phone" ? 32 : field === "address" ? 255 : 100} /></label>;
               })}
             </div>
-            <div className="beneficiary-document-note"><FileText size={21} aria-hidden="true" /><div><strong>Les justificatifs de cette personne</strong><p>Après l’envoi de la demande, déposez ses documents dans « Mes documents », en sélectionnant son dossier.</p></div></div>
+            <div className="beneficiary-document-note"><FileText size={21} aria-hidden="true" /><div><strong>Les justificatifs de cette personne</strong><p>{saisieAgence ? "Après enregistrement, ajoutez les justificatifs directement dans le dossier du client." : "Après l’envoi de la demande, déposez ses documents dans « Mes documents », en sélectionnant son dossier."}</p></div></div>
           </form>
         )}
       </div>
       <div className="beneficiary-footer">
         <p><ShieldCheck size={17} aria-hidden="true" /> {kind === "self" ? "La suite : choisir votre assurance." : "Votre profil et celui de la personne assurée restent distincts."}</p>
-        <button className="button button-primary" type={kind === "other" ? "submit" : "button"} form={kind === "other" ? "insured-person" : undefined} disabled={!profileValid || editing || (kind === "self" && !confirmed)} onClick={() => { if (kind === "self") onConfirm({ kind, insured: profileParty(store.client), profileConfirmed: true }); }}>Continuer ma demande <ArrowRight size={18} aria-hidden="true" /></button>
+        <button className="button button-primary" type={kind === "other" ? "submit" : "button"} form={kind === "other" ? "insured-person" : undefined} disabled={!profileValid || editing || (kind === "self" && !confirmed)} onClick={() => { if (kind === "self") onConfirm({ kind, insured: profileParty(store.client), profileConfirmed: true }); }}>{saisieAgence ? "Continuer la demande" : "Continuer ma demande"} <ArrowRight size={18} aria-hidden="true" /></button>
       </div>
     </div>
   );

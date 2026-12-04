@@ -14,7 +14,8 @@
     "build:production": "npm run build && npm run build:portal",
     "seo:check": "node --no-warnings --experimental-strip-types scripts/check-seo-output.mjs",
     "start": "vite preview --host 127.0.0.1",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "export:saisie": "node scripts/exporter-saisie-backoffice.mjs"
   },
   "dependencies": {
     "class-variance-authority": "0.7.1",

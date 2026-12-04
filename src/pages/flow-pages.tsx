@@ -1,3 +1,5 @@
+import { useRequestSubmission, type SubmitRequest } from "../services/use-request-submission";
+import { estSaisieBackoffice } from "../services/saisie-backoffice";
 import { useState, type FormEvent } from "react";
 import {
   ArrowLeft, Bike, Building2, Car, Check, CheckCircle2, ChevronLeft, ChevronRight,
@@ -83,17 +85,17 @@ function NewRequestContent({ beneficiary }: { beneficiary: RequestBeneficiary })
   };
   if (createdReference) return <><RequestConfirmation reference={createdReference} productLabel={createdProductLabel} vehicleKind={createdVehicleKind} onOpen={() => navigate(`/espace/demandes/${createdReference}`)} /><section className="panel mt-6"><h2>Justificatifs de {beneficiary.insured.firstName} {beneficiary.insured.lastName}</h2><p>Déposez les documents de la personne assurée dans son dossier dans « Mes documents ».</p><button className="button button-primary mt-3" type="button" onClick={() => navigate(`/espace/documents?demande=${encodeURIComponent(createdReference)}`)}>Déposer les justificatifs</button></section></>;
   if (!product) return (
-    <div className="page-stack"><button className="back-link" type="button" onClick={() => navigate("/espace")}><ArrowLeft size={17} /> Retour à l’accueil</button><PageHeader eyebrow="Nouvelle demande" title={"Quelle assurance recherchez\u2011vous\u00a0?"} description="Chaque assurance ouvre un formulaire adapté aux informations nécessaires à l’étude de votre dossier." /><div className="product-choice-grid">{productChoices.map(({ id, label, help, image, imageWidth, imageHeight, icon: Icon }) => <button type="button" key={id} onClick={() => { setProduct(id); setPreparationMode(null); setVehicleKind(null); }}><span className="product-choice-visual"><img src={image} alt="" width={imageWidth} height={imageHeight} loading="lazy" decoding="async" /><i><Icon size={22} /></i></span><span className="product-choice-copy"><span><strong>Assurance {label.toLowerCase()}</strong><small>{help}</small></span><ChevronRight size={19} /></span></button>)}</div></div>
+    <div className="page-stack"><button className="back-link" type="button" onClick={() => navigate("/espace")}><ArrowLeft size={17} /> Retour à l’accueil</button><PageHeader eyebrow="Nouvelle demande" title={"Quelle assurance recherchez\u2011vous\u00a0?"} description="Chaque assurance ouvre un formulaire adapté aux informations nécessaires à l’étude de votre dossier." /><div className="product-choice-grid">{productChoices.map(({ id, label, help, image, imageWidth, imageHeight, icon: Icon }) => <button type="button" key={id} onClick={() => { setProduct(id); setPreparationMode(estSaisieBackoffice() ? "self" : null); setVehicleKind(null); }}><span className="product-choice-visual"><img src={image} alt="" width={imageWidth} height={imageHeight} loading="lazy" decoding="async" /><i><Icon size={22} /></i></span><span className="product-choice-copy"><span><strong>Assurance {label.toLowerCase()}</strong><small>{help}</small></span><ChevronRight size={19} /></span></button>)}</div></div>
   );
   if (product === "automobile" && !vehicleKind) return <VehicleKindChoice onBack={() => setProduct(null)} onSelect={setVehicleKind} />;
   if (product === "automobile" && vehicleKind === "car") return <AutoRequestForm insuredPerson={beneficiary.insured} backLabel="Changer de véhicule" onBack={() => setVehicleKind(null)} onSubmit={submitRequest} />;
   if (product === "automobile" && vehicleKind === "moto") return <MotoRequestForm insuredPerson={beneficiary.insured} backLabel="Changer de véhicule" onBack={() => setVehicleKind(null)} onSubmit={submitRequest} />;
   const selectedProduct = productChoices.find((item) => item.id === product)!;
   if (!preparationMode) return <RequestPreparationChoice product={selectedProduct} onBack={() => setProduct(null)} onSelect={setPreparationMode} />;
-  if (preparationMode === "broker") return <BrokerDelegationForm product={selectedProduct} onBack={() => setPreparationMode(null)} onSubmit={submitRequest} />;
-  if (product === "sante") return <HealthRequestForm insuredPerson={beneficiary.insured} backLabel="Choisir un autre parcours" onBack={() => setPreparationMode(null)} onSubmit={submitRequest} />;
-  if (product === "caution") return <CautionRequestForm backLabel="Choisir un autre parcours" onBack={() => setPreparationMode(null)} onSubmit={submitRequest} />;
-  return <ProductRequestForm product={selectedProduct} backLabel="Choisir un autre parcours" onBack={() => setPreparationMode(null)} onSubmit={submitRequest} />;
+  if (preparationMode === "broker") return <BrokerDelegationForm product={selectedProduct} onBack={() => estSaisieBackoffice() ? setProduct(null) : setPreparationMode(null)} onSubmit={submitRequest} />;
+  if (product === "sante") return <HealthRequestForm insuredPerson={beneficiary.insured} backLabel="Choisir un autre parcours" onBack={() => estSaisieBackoffice() ? setProduct(null) : setPreparationMode(null)} onSubmit={submitRequest} />;
+  if (product === "caution") return <CautionRequestForm backLabel="Choisir un autre parcours" onBack={() => estSaisieBackoffice() ? setProduct(null) : setPreparationMode(null)} onSubmit={submitRequest} />;
+  return <ProductRequestForm product={selectedProduct} backLabel="Choisir un autre parcours" onBack={() => estSaisieBackoffice() ? setProduct(null) : setPreparationMode(null)} onSubmit={submitRequest} />;
 }
 
 function VehicleKindChoice({ onBack, onSelect }: { onBack: () => void; onSelect: (kind: AutomobileVehicleKind) => void }) {
@@ -122,7 +124,8 @@ function RequestPreparationChoice({ product, onBack, onSelect }: { product: Prod
   </div>;
 }
 
-function BrokerDelegationForm({ product, onBack, onSubmit }: { product: ProductChoice; onBack: () => void; onSubmit: (data: Partial<InsuranceRequest>) => void }) {
+function BrokerDelegationForm({ product, onBack, onSubmit }: { product: ProductChoice; onBack: () => void; onSubmit: SubmitRequest }) {
+  const {submit: transmettre,submitting,submissionError}=useRequestSubmission(onSubmit);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -133,7 +136,7 @@ function BrokerDelegationForm({ product, onBack, onSubmit }: { product: ProductC
       window.requestAnimationFrame(() => document.getElementById(`${product.id}-delegated-message`)?.focus());
       return;
     }
-    onSubmit({
+    void transmettre({
       product: product.id,
       productLabel: `Assurance ${product.label.toLowerCase()}`,
       comments: normalizedMessage,
@@ -148,12 +151,14 @@ function BrokerDelegationForm({ product, onBack, onSubmit }: { product: ProductC
       <VoiceTextarea id={`${product.id}-delegated-message`} label="Décrivez librement votre besoin" value={message} onChange={(value) => { setMessage(value); setError(""); }} error={error} placeholder={`Exemple : je souhaite être accompagné pour préparer ma demande d’assurance ${product.label.toLowerCase()}…`} required rows={8} />
       <div className="auto-request-helper"><CircleHelp size={17} /> Votre gestionnaire pourra vous demander des précisions ou des documents avant de préparer ses propositions.</div>
       <div className="auto-request-save"><Save size={15} /><span>Votre message reste modifiable jusqu’à sa transmission</span></div>
-      <div className="flow-actions auto-request-actions"><button className="button button-secondary" type="button" onClick={onBack}>Retour</button><button className="button button-primary" type="submit">Transmettre au gestionnaire <ChevronRight size={18} /></button></div>
+      {submissionError && <p role="alert" className="form-alert error">{submissionError}</p>}
+      <div className="flow-actions auto-request-actions"><button className="button button-secondary" type="button" onClick={onBack}>Retour</button><button className="button button-primary" type="submit" disabled={submitting}>Transmettre au gestionnaire <ChevronRight size={18} /></button></div>
     </form>
   </div>;
 }
 
-function ProductRequestForm({ product, onBack, onSubmit, backLabel = "Changer d’assurance" }: { product: ProductChoice; onBack: () => void; onSubmit: (data: Partial<InsuranceRequest>) => void; backLabel?: string }) {
+function ProductRequestForm({ product, onBack, onSubmit, backLabel = "Changer d’assurance" }: { product: ProductChoice; onBack: () => void; onSubmit: SubmitRequest; backLabel?: string }) {
+  const {submit: transmettre,submitting,submissionError}=useRequestSubmission(onSubmit);
   const config = insuranceProductForms[product.id as ConfiguredInsuranceProduct];
   const fields = config.sections.flatMap((section) => section.fields);
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((field) => [field.key, field.defaultValue])));
@@ -167,7 +172,7 @@ function ProductRequestForm({ product, onBack, onSubmit, backLabel = "Changer d�
       ...fields.map((field) => [field.label, formatProductField(field, values[field.key])] as const),
       ["Couverture souhaitée", coverage] as const,
     ]);
-    onSubmit({
+    void transmettre({
       product: product.id,
       productLabel: `Assurance ${product.label.toLowerCase()}`,
       coverage,
@@ -195,7 +200,8 @@ function ProductRequestForm({ product, onBack, onSubmit, backLabel = "Changer d�
         <label className="sr-only" htmlFor={`${product.id}-comments`}>Précisions complémentaires</label><textarea id={`${product.id}-comments`} rows={4} value={comments} onChange={(event) => setComments(event.target.value)} placeholder="Une contrainte, une échéance ou une information utile…" />
       </section>
       <div className="form-alert info"><CircleAlert size={18} /> Votre demande sera transmise à votre gestionnaire pour étude avant toute proposition.</div>
-      <div className="flow-actions"><button className="button button-secondary" type="button" onClick={onBack}>{backLabel}</button><button className="button button-primary" type="submit">Envoyer ma demande <ChevronRight size={18} /></button></div>
+      {submissionError && <p role="alert" className="form-alert error">{submissionError}</p>}
+      <div className="flow-actions"><button className="button button-secondary" type="button" onClick={onBack}>{backLabel}</button><button className="button button-primary" type="submit" disabled={submitting}>Envoyer ma demande <ChevronRight size={18} /></button></div>
     </form>
   </div>;
 }

@@ -1,0 +1,42 @@
+import {useEffect,useState} from "react";
+import {createRoot} from "react-dom/client";
+import {SaisieClientProvider} from "./app/portal-context";
+import {NewRequestPage} from "./pages/flow-pages";
+import {configurerSaisieBackoffice} from "./services/saisie-backoffice";
+import type {Client} from "./types/domain";
+import "./styles.css";
+
+function App(){
+  const [client,setClient]=useState<Client|null>(null);
+  const [erreur,setErreur]=useState("");
+  useEffect(()=>{
+    let canal="";
+    const attentes=new Map<string,{resolve:(valeur:unknown)=>void;reject:(cause:Error)=>void}>();
+    const recevoir=(event:MessageEvent)=>{
+      if(event.origin!==location.origin||event.source!==parent)return;
+      const data=event.data;
+      if(data?.type==="saisie:init"&&!canal){
+        canal=data.canal;
+        configurerSaisieBackoffice((operation,donnees)=>new Promise((resolve,reject)=>{
+          const id=crypto.randomUUID();attentes.set(id,{resolve,reject});setErreur("");
+          parent.postMessage({type:"saisie:appel",canal,id,operation,donnees},location.origin);
+        }));
+        setClient(data.client);
+      }
+      if(data?.type==="saisie:resultat"&&data.canal===canal){
+        const attente=attentes.get(data.id);if(!attente)return;attentes.delete(data.id);
+        if(data.erreur){setErreur(data.erreur);attente.reject(new Error(data.erreur));}
+        else attente.resolve(data.resultat);
+      }
+    };
+    const observer=new ResizeObserver(()=>{
+      if(canal)parent.postMessage({type:"saisie:taille",canal,hauteur:document.getElementById("root")!.getBoundingClientRect().height+4},location.origin);
+    });
+    observer.observe(document.getElementById("root")!);
+    window.addEventListener("message",recevoir);
+    parent.postMessage({type:"saisie:pret"},location.origin);
+    return()=>{observer.disconnect();window.removeEventListener("message",recevoir);};
+  },[]);
+  return <main style={{padding:16,maxWidth:1250,margin:"auto"}}>{erreur&&<div role="alert" className="form-alert error">{erreur}</div>}{client?<SaisieClientProvider client={client} onNavigate={()=>undefined}><NewRequestPage/></SaisieClientProvider>:<p>Chargement du formulaire…</p>}</main>;
+}
+createRoot(document.getElementById("root")!).render(<App/>);

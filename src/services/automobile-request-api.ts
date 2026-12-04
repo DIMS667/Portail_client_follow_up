@@ -1,3 +1,4 @@
+import { estSaisieBackoffice, appelerSaisieBackoffice } from "./saisie-backoffice";
 import { beneficiaryFromApi, beneficiaryToApi, type BeneficiaryApi } from "./request-beneficiary";
 import type {
   AutoGuarantee,
@@ -462,6 +463,7 @@ function versDemandePortail(api: DemandeAutomobileApi): InsuranceRequest {
 }
 
 async function envoyer<T>(chemin = "", options: RequestInit = {}): Promise<T> {
+  if (estSaisieBackoffice()) return appelerSaisieBackoffice<T>(chemin === "/contrats-renouvelables" ? "renouvellements" : "automobile", options.body ? JSON.parse(String(options.body)) : undefined);
   let reponse: Response;
   try {
     reponse = await fetch(`${DEMANDES_BASE_URL}${chemin}`, {

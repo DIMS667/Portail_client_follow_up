@@ -146,3 +146,13 @@ Le fichier `render.yaml` permet de créer un site statique Render :
 - les compagnies A, B et C sont génériques ;
 - les données restent propres au navigateur utilisé ;
 - le lien réel avec le back-office viendra plus tard via FastAPI.
+
+## Réutilisation des formulaires dans le backoffice
+
+`npm run export:saisie` construit l’entrée `saisie-client.html` avec les mêmes
+composants et validations que le portail, puis exporte le résultat et les images
+nécessaires vers `../plateforme-courtage-demo/public/saisie-client`.
+Les modifications générées dans le dépôt backoffice doivent accompagner les
+modifications du portail. `sources.json` trace les sources exportées.
+Le mode agence utilise un contexte isolé et un transport vers le parent : il ne
+connecte pas un client et ne partage pas les brouillons du portail.

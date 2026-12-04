@@ -1,3 +1,4 @@
+import { createInitialStore } from "../data/initial-store";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { fromBrowserPath, isPortalDeployment, toBrowserPath } from "./base-path";
 import { localStoragePortalRepository } from "../repositories/portal-repository";
@@ -244,4 +245,10 @@ export function usePortal() {
   const context = useContext(PortalContext);
   if (!context) throw new Error("usePortal doit être utilisé dans PortalProvider");
   return context;
+}
+
+// Contexte isolé : aucune session client ni synchronisation du portail en saisie agence.
+export function SaisieClientProvider({client,children,onNavigate}:{client:PortalStore["client"];children:ReactNode;onNavigate:(path:string)=>void}) {
+  const [store,updateStore]=useState<PortalStore>(()=>({...createInitialStore(),client}));
+  return <PortalContext.Provider value={{store,updateStore,navigate:onNavigate,route:"/espace/demandes/nouvelle",pathname:"/espace/demandes/nouvelle",query:new URLSearchParams(),authenticationReady:true}}>{children}</PortalContext.Provider>;
 }

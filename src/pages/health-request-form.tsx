@@ -1,3 +1,4 @@
+import { useRequestSubmission, type SubmitRequest } from "../services/use-request-submission";
 import { profileParty } from "../services/request-beneficiary";
 import { useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, Check, ChevronRight, CircleAlert, HeartPulse, Plus, ShieldCheck, Trash2, UsersRound } from "lucide-react";
@@ -53,10 +54,11 @@ function emptyPerson(id: string, relationship: HealthRelationship): HealthInsure
   return { id, relationship, lastName: "", firstNames: "", sex: "", birthDate: "", city: "", occupation: "", desiredStartDate: "" };
 }
 
-export function HealthRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "Changer d’assurance" }: { onBack: () => void; onSubmit: (data: Partial<InsuranceRequest>) => void; insuredPerson?: import("../types/domain").AutomobilePartySnapshot; backLabel?: string }) {
+export function HealthRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "Changer d’assurance" }: { onBack: () => void; onSubmit: SubmitRequest; insuredPerson?: import("../types/domain").AutomobilePartySnapshot; backLabel?: string }) {
   const { store } = usePortal();
   const insured = insuredPerson ?? profileParty(store.client);
   const [step, setStep] = useState(0);
+  const {submit,submitting,submissionError}=useRequestSubmission(onSubmit);
   const subscriberName = `${store.client.firstName} ${store.client.lastName}`;
   const [adhesionFor, setAdhesionFor] = useState<HealthInsuranceRequestData["adhesionFor"] | "">("");
   const [people, setPeople] = useState<HealthInsuredPerson[]>(() => [{
@@ -159,7 +161,7 @@ export function HealthRequestForm({ onBack, onSubmit, insuredPerson, backLabel =
       ...(additionalMedicalInformation.trim() ? { additionalMedicalInformation: additionalMedicalInformation.trim() } : {}),
       declarationAccepted, signedBy: signedBy.trim(), signedAt, signedIn: signedIn.trim(),
     };
-    onSubmit({
+    void submit({
       product: "sante", productLabel: "Assurance santé", healthRequest,
       desiredStartDate: people[0]?.desiredStartDate,
       details: {
@@ -209,8 +211,9 @@ export function HealthRequestForm({ onBack, onSubmit, insuredPerson, backLabel =
         <div className="health-form-grid"><HealthField label="Nom du déclarant" required><input value={signedBy} onChange={(event) => setSignedBy(event.target.value)} /></HealthField><HealthField label="Fait à" required><input value={signedIn} onChange={(event) => setSignedIn(event.target.value)} /></HealthField><HealthField label="Date" required><input type="date" value={signedAt} onChange={(event) => setSignedAt(event.target.value)} /></HealthField></div>
       </section>}
 
+      {submissionError && <p role="alert" className="form-alert error">{submissionError}</p>}
       {errors.length > 0 && <div className="health-error-summary" role="alert"><CircleAlert size={19} /><div><strong>Vérifiez les informations suivantes :</strong><ul>{errors.map((error) => <li key={error}>{error}</li>)}</ul></div></div>}
-      <div className="flow-actions health-request-actions"><button className="button button-secondary" type="button" onClick={goBack}>{step === 0 ? backLabel : "Retour"}</button><button className="button button-primary" type="submit">{step === STEP_LABELS.length - 1 ? "Transmettre le questionnaire" : "Continuer"} <ChevronRight size={18} /></button></div>
+      <div className="flow-actions health-request-actions"><button className="button button-secondary" type="button" onClick={goBack}>{step === 0 ? backLabel : "Retour"}</button><button className="button button-primary" type="submit" disabled={submitting}>{step === STEP_LABELS.length - 1 ? "Transmettre le questionnaire" : "Continuer"} <ChevronRight size={18} /></button></div>
     </form>
   </div>;
 }

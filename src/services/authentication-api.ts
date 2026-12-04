@@ -1,3 +1,4 @@
+import { estSaisieBackoffice, appelerSaisieBackoffice } from "./saisie-backoffice";
 import type { PortalStore } from "../types/domain";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL
@@ -57,6 +58,7 @@ export class ErreurApi extends Error {
 }
 
 async function envoyer<T>(chemin: string, options: RequestInit = {}): Promise<T> {
+  if (estSaisieBackoffice()) return appelerSaisieBackoffice<T>("profil", options.body ? JSON.parse(String(options.body)) : undefined);
   let reponse: Response;
   try {
     reponse = await fetch(`${AUTH_BASE_URL}${chemin}`, {
