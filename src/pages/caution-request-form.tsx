@@ -1,4 +1,5 @@
-import { estSaisieBackoffice } from "../services/saisie-backoffice";
+import {valeurHistorique} from "../services/prefill-agency-request";
+import { estSaisieBackoffice, obtenirRepriseSaisie } from "../services/saisie-backoffice";
 import { useRequestSubmission, type SubmitRequest } from "../services/use-request-submission";
 import { useMemo, useState, type FormEvent } from "react";
 import {
@@ -113,8 +114,22 @@ function RequiredMark() {
 
 export function CautionRequestForm({ backLabel = "Choisir un autre parcours", onBack, onSubmit }: CautionRequestFormProps) {
   const {submit: transmettre,submitting,submissionError}=useRequestSubmission(onSubmit);
-  const [cautionType, setCautionType] = useState<CautionType | "">("");
-  const [values, setValues] = useState(initialValues);
+  const reprise=obtenirRepriseSaisie()?.request;
+  const details=reprise?.product==="caution"?reprise.details:undefined;
+  const [cautionType, setCautionType] = useState<CautionType | "">(()=>cautionTypes.find(t=>t.label===details?.["Type de caution"])?.id??"");
+  const [values, setValues] = useState(()=>({...initialValues,
+    companyName:valeurHistorique(details?.['Raison sociale'],"text"),
+    registrationNumber:valeurHistorique(details?.['Registre de commerce'],"text"),
+    taxpayerNumber:valeurHistorique(details?.['Numéro de contribuable'],"text"),
+    companyAddress:valeurHistorique(details?.['Adresse de l’entreprise'],"text"),
+    marketObject:valeurHistorique(details?.['Objet du marché'],"text"),
+    beneficiary:valeurHistorique(details?.['Maître d’ouvrage / bénéficiaire'],"text"),
+    tenderReference:valeurHistorique(details?.['Référence de l’appel d’offres'],"text"),
+    contractNumber:valeurHistorique(details?.['Numéro du marché'],"text"),
+    marketAmount:valeurHistorique(details?.['Montant du marché'],"number"),
+    cautionAmount:valeurHistorique(details?.['Montant de la caution'],"number"),
+    bankName:valeurHistorique(details?.['Banque de domiciliation'],"text")
+  }));
   const [comments, setComments] = useState("");
   const selectedType = cautionTypes.find((item) => item.id === cautionType);
   const visibleDocuments = useMemo(

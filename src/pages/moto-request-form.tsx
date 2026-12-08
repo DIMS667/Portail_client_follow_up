@@ -1,3 +1,4 @@
+import {prefillAgencyMoto} from "../services/prefill-agency-request";
 import { estSaisieBackoffice } from "../services/saisie-backoffice";
 import { MetierSelect } from "../components/metier-select";
 import { trouverMetier } from "../services/metiers";
@@ -84,7 +85,7 @@ const usageLabels: Record<MotoVehicleUsage, string> = {
   cat5_bis: "CAT5 BIS (Véhicules motorisés à deux ou trois roues pour le transport de passagers à titre payant)",
 };
 
-interface MotoRequestFormState {
+export interface MotoRequestFormState {
   delegatedMessage: string;
   requestType: AutoRequestType | "";
   renewalContractId: string;
@@ -154,7 +155,7 @@ const initialForm: MotoRequestFormState = {
 };
 
 function loadDraft(): MotoDraft {
-  if (estSaisieBackoffice()) return { mode: "self", step: 0, form: initialForm };
+  if (estSaisieBackoffice()) return { mode: "self", step: 0, form: prefillAgencyMoto(initialForm) };
   if (typeof window === "undefined") return { mode: null, step: 0, form: initialForm };
   try {
     const saved = JSON.parse((estSaisieBackoffice() ? null : window.sessionStorage.getItem(DRAFT_KEY)) ?? "null") as Partial<MotoDraft> | null;

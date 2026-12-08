@@ -1,3 +1,4 @@
+import {prefillAgencyAuto} from "../services/prefill-agency-request";
 import { estSaisieBackoffice } from "../services/saisie-backoffice";
 import { profileParty } from "../services/request-beneficiary";
 import { MetierSelect } from "../components/metier-select";
@@ -171,7 +172,7 @@ const usageOptions: AutoVehicleUsage[] = [
   "cat10c_agricultural_forestry_tractors",
 ];
 
-interface AutoRequestFormState {
+export interface AutoRequestFormState {
   delegatedMessage: string;
   requestType: AutoRequestType | "";
   renewalContractId: string;
@@ -248,7 +249,7 @@ const initialForm: AutoRequestFormState = {
 };
 
 function loadDraft(): AutoDraft {
-  if (estSaisieBackoffice()) return { mode: "self", step: 0, form: initialForm };
+  if (estSaisieBackoffice()) return { mode: "self", step: 0, form: prefillAgencyAuto(initialForm) };
   if (typeof window === "undefined") return { mode: null, step: 0, form: initialForm };
   try {
     const saved = JSON.parse((estSaisieBackoffice() ? null : window.sessionStorage.getItem(DRAFT_KEY)) ?? "null") as Partial<AutoDraft> | null;

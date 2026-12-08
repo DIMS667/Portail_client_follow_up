@@ -1,4 +1,4 @@
-import { estSaisieBackoffice } from "../services/saisie-backoffice";
+import { estSaisieBackoffice, obtenirRepriseSaisie } from "../services/saisie-backoffice";
 import { useRequestSubmission, type SubmitRequest } from "../services/use-request-submission";
 import { profileParty } from "../services/request-beneficiary";
 import { useMemo, useState, type FormEvent } from "react";
@@ -58,27 +58,29 @@ function emptyPerson(id: string, relationship: HealthRelationship): HealthInsure
 export function HealthRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "Changer d’assurance" }: { onBack: () => void; onSubmit: SubmitRequest; insuredPerson?: import("../types/domain").AutomobilePartySnapshot; backLabel?: string }) {
   const { store } = usePortal();
   const insured = insuredPerson ?? profileParty(store.client);
+  const historique=obtenirRepriseSaisie()?.request.healthRequest;
+  const reprise=historique?.insuredName.trim().toLocaleLowerCase()===`${insured.firstName} ${insured.lastName}`.trim().toLocaleLowerCase()?historique:undefined;
   const [step, setStep] = useState(0);
   const {submit,submitting,submissionError}=useRequestSubmission(onSubmit);
   const subscriberName = `${store.client.firstName} ${store.client.lastName}`;
-  const [adhesionFor, setAdhesionFor] = useState<HealthInsuranceRequestData["adhesionFor"] | "">("");
-  const [people, setPeople] = useState<HealthInsuredPerson[]>(() => [{
+  const [adhesionFor, setAdhesionFor] = useState<HealthInsuranceRequestData["adhesionFor"] | "">(reprise?.adhesionFor??"");
+  const [people, setPeople] = useState<HealthInsuredPerson[]>(() => reprise?.insuredPeople?.length?structuredClone(reprise.insuredPeople).map(p=>({...p,desiredStartDate:""})):[{
     ...emptyPerson("principal", "principal"),
     lastName: insured.lastName,
     firstNames: insured.firstName,
     city: insured.city,
   }]);
   const [activePersonId, setActivePersonId] = useState("principal");
-  const [medicalAnswers, setMedicalAnswers] = useState<MedicalAnswers>({});
-  const [familyHistory, setFamilyHistory] = useState("");
-  const [previousInsurance, setPreviousInsurance] = useState("");
-  const [socialCoverage, setSocialCoverage] = useState("");
-  const [otherChildren, setOtherChildren] = useState("");
-  const [additionalMedicalInformation, setAdditionalMedicalInformation] = useState("");
+  const [medicalAnswers, setMedicalAnswers] = useState<MedicalAnswers>(()=>structuredClone(reprise?.medicalAnswers??{}));
+  const [familyHistory, setFamilyHistory] = useState(reprise?.familyHistory??"");
+  const [previousInsurance, setPreviousInsurance] = useState(reprise?.previousInsurance??"");
+  const [socialCoverage, setSocialCoverage] = useState(reprise?.socialCoverage??"");
+  const [otherChildren, setOtherChildren] = useState(reprise?.otherChildren??"");
+  const [additionalMedicalInformation, setAdditionalMedicalInformation] = useState(reprise?.additionalMedicalInformation??"");
   const [declarationAccepted, setDeclarationAccepted] = useState(false);
   const [signedBy, setSignedBy] = useState("");
   const [signedAt, setSignedAt] = useState("");
-  const [signedIn, setSignedIn] = useState("");
+  const [signedIn, setSignedIn] = useState(reprise?.signedIn??"");
   const [errors, setErrors] = useState<string[]>([]);
 
   const activePerson = people.find((person) => person.id === activePersonId) ?? people[0];

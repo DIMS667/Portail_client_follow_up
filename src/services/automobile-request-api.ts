@@ -330,7 +330,7 @@ function construireEntree(data: Partial<InsuranceRequest>) {
   };
 }
 
-function versDemandePortail(api: DemandeAutomobileApi): InsuranceRequest {
+export function versDemandePortail(api: DemandeAutomobileApi): InsuranceRequest {
   const estMoto = api.sous_type_automobile === "moto_deux_trois_roues";
   let automobileRequest: AutomobileInsuranceRequestData | undefined;
   let motoRequest: MotoInsuranceRequestData | undefined;

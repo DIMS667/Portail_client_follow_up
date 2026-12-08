@@ -1,5 +1,7 @@
+import {valeurHistorique} from "../services/prefill-agency-request";
+import {profileParty} from "../services/request-beneficiary";
 import { useRequestSubmission, type SubmitRequest } from "../services/use-request-submission";
-import { estSaisieBackoffice } from "../services/saisie-backoffice";
+import { estSaisieBackoffice, obtenirRepriseSaisie } from "../services/saisie-backoffice";
 import { useState, type FormEvent } from "react";
 import {
   ArrowLeft, Bike, Building2, Car, Check, CheckCircle2, ChevronLeft, ChevronRight,
@@ -42,16 +44,26 @@ const productChoices: ProductChoice[] = [
 ];
 
 export function NewRequestPage() {
-  const [beneficiary, setBeneficiary] = useState<RequestBeneficiary | null>(null);
+  const {store}=usePortal();
+  const source=obtenirRepriseSaisie();
+  const [beneficiary, setBeneficiary] = useState<RequestBeneficiary | null>(()=>{
+    const request=source?.request;
+    if(!store.client.firstName.trim()||!store.client.lastName.trim()||!store.client.phone.trim())return null;
+    if(request?.beneficiary)return request.beneficiary.kind==="self"?{...request.beneficiary,insured:profileParty(store.client)}:structuredClone(request.beneficiary);
+    const auto=request?.automobileRequest??request?.motoRequest;
+    if(auto?.completionMode!=="self_service")return null;
+    const memePersonne=`${auto.insured.firstName} ${auto.insured.lastName}`.trim().toLocaleLowerCase()===`${store.client.firstName} ${store.client.lastName}`.trim().toLocaleLowerCase();
+    return {kind:memePersonne?"self":"other",insured:memePersonne?profileParty(store.client):auto.insured,profileConfirmed:true};
+  });
   if (!beneficiary) return <RequestPartiesStep onConfirm={setBeneficiary} />;
-  return <><section className="panel mb-5"><span className="page-eyebrow">Personne assurée</span><p>{beneficiary.insured.firstName} {beneficiary.insured.lastName}</p></section><NewRequestContent beneficiary={beneficiary} /></>;
+  return <><section className="panel mb-5"><span className="page-eyebrow">Personne assurée</span><p>{beneficiary.insured.firstName} {beneficiary.insured.lastName}</p>{source&&<p className="mt-2 text-sm">Informations reprises du dossier {source.reference}. Vérifiez-les avant l’enregistrement du nouveau contrat.</p>}{source&&<button className="text-link mt-2" type="button" onClick={()=>setBeneficiary(null)}>Modifier la personne assurée</button>}</section><NewRequestContent beneficiary={beneficiary} /></>;
 }
 
 function NewRequestContent({ beneficiary }: { beneficiary: RequestBeneficiary }) {
   const { store, updateStore, navigate } = usePortal();
-  const [product, setProduct] = useState<InsuranceProduct | null>(null);
-  const [vehicleKind, setVehicleKind] = useState<AutomobileVehicleKind | null>(null);
-  const [preparationMode, setPreparationMode] = useState<"self" | "broker" | null>(null);
+  const [product, setProduct] = useState<InsuranceProduct | null>(()=>obtenirRepriseSaisie()?.request.product??null);
+  const [vehicleKind, setVehicleKind] = useState<AutomobileVehicleKind | null>(()=>obtenirRepriseSaisie()?.request.vehicleKind??null);
+  const [preparationMode, setPreparationMode] = useState<"self" | "broker" | null>(()=>obtenirRepriseSaisie()?"self":null);
   const [createdReference, setCreatedReference] = useState("");
   const [createdProductLabel, setCreatedProductLabel] = useState("Assurance automobile");
   const [createdVehicleKind, setCreatedVehicleKind] = useState<AutomobileVehicleKind | undefined>();
@@ -161,8 +173,10 @@ function ProductRequestForm({ product, onBack, onSubmit, backLabel = "Changer d�
   const {submit: transmettre,submitting,submissionError}=useRequestSubmission(onSubmit);
   const config = insuranceProductForms[product.id as ConfiguredInsuranceProduct];
   const fields = config.sections.flatMap((section) => section.fields);
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((field) => [field.key, field.defaultValue])));
-  const [coverage, setCoverage] = useState("");
+  const reprise=obtenirRepriseSaisie()?.request;
+  const historique=reprise?.product===product.id?reprise:undefined;
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map(field=>[field.key,field.key===config.startDateKey?"":valeurHistorique(historique?.details?.[field.label],field.type)||field.defaultValue])));
+  const [coverage, setCoverage] = useState(historique?.coverage??"");
   const [comments, setComments] = useState("");
   const Icon = product.icon;
   const updateValue = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }));

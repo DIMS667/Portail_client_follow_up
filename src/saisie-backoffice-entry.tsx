@@ -1,3 +1,5 @@
+import {versDemandePortail} from "./services/automobile-request-api";
+import {toPortalRequest} from "./services/general-request-api";
 import {useEffect,useState} from "react";
 import {createRoot} from "react-dom/client";
 import {SaisieClientProvider} from "./app/portal-context";
@@ -17,10 +19,11 @@ function App(){
       const data=event.data;
       if(data?.type==="saisie:init"&&!canal){
         canal=data.canal;
+        const source=data.reprise;
         configurerSaisieBackoffice((operation,donnees)=>new Promise((resolve,reject)=>{
           const id=crypto.randomUUID();attentes.set(id,{resolve,reject});setErreur("");
           parent.postMessage({type:"saisie:appel",canal,id,operation,donnees},location.origin);
-        }));
+        }),source?{request:source.produit==="automobile"?versDemandePortail(source.demande):toPortalRequest(source.demande),reference:source.reference,contratRenouvelableId:source.contrat_renouvelable_id,dateEffetSuggeree:source.date_effet_suggeree}:undefined);
         setClient(data.client);
       }
       if(data?.type==="saisie:resultat"&&data.canal===canal){

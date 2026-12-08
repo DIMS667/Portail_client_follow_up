@@ -98,7 +98,7 @@ async function request<T>(options: RequestInit = {}): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-function toPortalRequest(api: DemandeGeneraleApi): InsuranceRequest {
+export function toPortalRequest(api: DemandeGeneraleApi): InsuranceRequest {
   const currentIndex = Math.max(0, chaine.findIndex((step) => step.statut === api.statut));
   const history = new Map(api.historique_statuts.map((item) => [item.statut, item.cree_le]));
   const timeline: StatusEvent[] = chaine.map((step, index) => ({
