@@ -59,9 +59,9 @@ export function RequestPartiesStep({ onConfirm }: { onConfirm: (value: RequestBe
 
   if (!kind) return (
     <div className="page-stack beneficiary-page">
-      <PageHeader eyebrow="Nouvelle demande" title={saisieAgence ? "Qui le client souhaite-t-il assurer ?" : "Qui souhaitez-vous assurer ?"} description="Choisissez la personne à couvrir. Nous adapterons la demande à votre situation." />
+      <PageHeader eyebrow={saisieAgence ? "Souscription en agence" : "Nouvelle demande"} title={saisieAgence ? "Qui le client souhaite-t-il assurer ?" : "Qui souhaitez-vous assurer ?"} description="Choisissez la personne à couvrir. Nous adapterons la demande à votre situation." />
       <section className="beneficiary-choice-surface" aria-label="Choisir la personne assurée">
-        <div className="beneficiary-choice-heading"><span><UserRound size={18} aria-hidden="true" /> Personne assurée</span><small>Première étape de votre demande</small></div>
+        <div className="beneficiary-choice-heading"><span><UserRound size={18} aria-hidden="true" /> Personne assurée</span><small>{saisieAgence ? "Première étape de la souscription" : "Première étape de votre demande"}</small></div>
         <div className="beneficiary-choices">
           <button className="beneficiary-option" type="button" onClick={() => setKind("self")}>
             <span className="beneficiary-option-icon"><UserRound size={28} strokeWidth={1.7} aria-hidden="true" /></span>
@@ -132,7 +132,7 @@ export function RequestPartiesStep({ onConfirm }: { onConfirm: (value: RequestBe
       </div>
       <div className="beneficiary-footer">
         <p><ShieldCheck size={17} aria-hidden="true" /> {kind === "self" ? "La suite : choisir votre assurance." : "Votre profil et celui de la personne assurée restent distincts."}</p>
-        <button className="button button-primary" type={kind === "other" ? "submit" : "button"} form={kind === "other" ? "insured-person" : undefined} disabled={!profileValid || editing || (kind === "self" && !confirmed)} onClick={() => { if (kind === "self") onConfirm({ kind, insured: profileParty(store.client), profileConfirmed: true }); }}>{saisieAgence ? "Continuer la demande" : "Continuer ma demande"} <ArrowRight size={18} aria-hidden="true" /></button>
+        <button className="button button-primary" type={kind === "other" ? "submit" : "button"} form={kind === "other" ? "insured-person" : undefined} disabled={!profileValid || editing || (kind === "self" && !confirmed)} onClick={() => { if (kind === "self") onConfirm({ kind, insured: profileParty(store.client), profileConfirmed: true }); }}>{saisieAgence ? "Continuer la souscription" : "Continuer ma demande"} <ArrowRight size={18} aria-hidden="true" /></button>
       </div>
     </div>
   );

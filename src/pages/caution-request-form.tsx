@@ -1,3 +1,4 @@
+import { estSaisieBackoffice } from "../services/saisie-backoffice";
 import { useRequestSubmission, type SubmitRequest } from "../services/use-request-submission";
 import { useMemo, useState, type FormEvent } from "react";
 import {
@@ -163,7 +164,7 @@ export function CautionRequestForm({ backLabel = "Choisir un autre parcours", on
     <div className="page-stack product-request-page caution-request-page">
       <button className="back-link" type="button" onClick={onBack}><ArrowLeft size={17} /> {backLabel}</button>
       <PageHeader
-        eyebrow="Nouvelle demande"
+        eyebrow={estSaisieBackoffice() ? "Souscription en agence" : "Nouvelle demande"}
         title="Assurance caution"
         description="Choisissez d’abord la nature de la caution. Le formulaire adapte automatiquement les pièces à fournir."
       />
@@ -238,7 +239,7 @@ export function CautionRequestForm({ backLabel = "Choisir un autre parcours", on
 
         <div className="form-alert info"><CircleAlert size={18} /> Après l’envoi de la demande, transmettez ces pièces dans les rubriques correspondantes de l’espace Documents.</div>
         {submissionError && <p role="alert" className="form-alert error">{submissionError}</p>}
-        <div className="flow-actions"><button className="button button-secondary" type="button" onClick={onBack}>{backLabel}</button><button className="button button-primary" type="submit" disabled={submitting}><ShieldCheck size={17} /> Envoyer ma demande <ChevronRight size={18} /></button></div>
+        <div className="flow-actions"><button className="button button-secondary" type="button" onClick={onBack}>{backLabel}</button><button className="button button-primary" type="submit" disabled={submitting}><ShieldCheck size={17} /> {estSaisieBackoffice() ? "Enregistrer la souscription" : "Envoyer ma demande"} <ChevronRight size={18} /></button></div>
       </form>
     </div>
   );

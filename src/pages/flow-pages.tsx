@@ -85,7 +85,7 @@ function NewRequestContent({ beneficiary }: { beneficiary: RequestBeneficiary })
   };
   if (createdReference) return <><RequestConfirmation reference={createdReference} productLabel={createdProductLabel} vehicleKind={createdVehicleKind} onOpen={() => navigate(`/espace/demandes/${createdReference}`)} /><section className="panel mt-6"><h2>Justificatifs de {beneficiary.insured.firstName} {beneficiary.insured.lastName}</h2><p>Déposez les documents de la personne assurée dans son dossier dans « Mes documents ».</p><button className="button button-primary mt-3" type="button" onClick={() => navigate(`/espace/documents?demande=${encodeURIComponent(createdReference)}`)}>Déposer les justificatifs</button></section></>;
   if (!product) return (
-    <div className="page-stack"><button className="back-link" type="button" onClick={() => navigate("/espace")}><ArrowLeft size={17} /> Retour à l’accueil</button><PageHeader eyebrow="Nouvelle demande" title={"Quelle assurance recherchez\u2011vous\u00a0?"} description="Chaque assurance ouvre un formulaire adapté aux informations nécessaires à l’étude de votre dossier." /><div className="product-choice-grid">{productChoices.map(({ id, label, help, image, imageWidth, imageHeight, icon: Icon }) => <button type="button" key={id} onClick={() => { setProduct(id); setPreparationMode(estSaisieBackoffice() ? "self" : null); setVehicleKind(null); }}><span className="product-choice-visual"><img src={image} alt="" width={imageWidth} height={imageHeight} loading="lazy" decoding="async" /><i><Icon size={22} /></i></span><span className="product-choice-copy"><span><strong>Assurance {label.toLowerCase()}</strong><small>{help}</small></span><ChevronRight size={19} /></span></button>)}</div></div>
+    <div className="page-stack">{!estSaisieBackoffice() && <button className="back-link" type="button" onClick={() => navigate("/espace")}><ArrowLeft size={17} /> Retour à l’accueil</button>}<PageHeader eyebrow={estSaisieBackoffice() ? "Souscription en agence" : "Nouvelle demande"} title={"Quelle assurance recherchez\u2011vous\u00a0?"} description="Chaque assurance ouvre un formulaire adapté aux informations nécessaires à l’étude de votre dossier." /><div className="product-choice-grid">{productChoices.map(({ id, label, help, image, imageWidth, imageHeight, icon: Icon }) => <button type="button" key={id} onClick={() => { setProduct(id); setPreparationMode(estSaisieBackoffice() ? "self" : null); setVehicleKind(null); }}><span className="product-choice-visual"><img src={image} alt="" width={imageWidth} height={imageHeight} loading="lazy" decoding="async" /><i><Icon size={22} /></i></span><span className="product-choice-copy"><span><strong>Assurance {label.toLowerCase()}</strong><small>{help}</small></span><ChevronRight size={19} /></span></button>)}</div></div>
   );
   if (product === "automobile" && !vehicleKind) return <VehicleKindChoice onBack={() => setProduct(null)} onSelect={setVehicleKind} />;
   if (product === "automobile" && vehicleKind === "car") return <AutoRequestForm insuredPerson={beneficiary.insured} backLabel="Changer de véhicule" onBack={() => setVehicleKind(null)} onSubmit={submitRequest} />;
@@ -184,7 +184,7 @@ function ProductRequestForm({ product, onBack, onSubmit, backLabel = "Changer d�
 
   return <div className="page-stack product-request-page">
     <button className="back-link" type="button" onClick={onBack}><ArrowLeft size={17} /> {backLabel}</button>
-    <PageHeader eyebrow="Nouvelle demande" title={`Assurance ${product.label.toLowerCase()}`} description="Renseignez les informations essentielles pour permettre à votre gestionnaire d’étudier votre dossier." />
+    <PageHeader eyebrow={estSaisieBackoffice() ? "Souscription en agence" : "Nouvelle demande"} title={`Assurance ${product.label.toLowerCase()}`} description="Renseignez les informations essentielles pour permettre à votre gestionnaire d’étudier votre dossier." />
     <form className="flow-card product-request" onSubmit={submit}>
       <header className="product-request-hero"><span className="generic-product-icon"><Icon size={30} /></span><div><span className="product-form-tag">Formulaire personnalisé</span><h2>{config.title}</h2><p>{config.intro}</p></div></header>
       {config.sections.map((section, sectionIndex) => <section className="product-form-section" key={section.title}>
@@ -201,7 +201,7 @@ function ProductRequestForm({ product, onBack, onSubmit, backLabel = "Changer d�
       </section>
       <div className="form-alert info"><CircleAlert size={18} /> Votre demande sera transmise à votre gestionnaire pour étude avant toute proposition.</div>
       {submissionError && <p role="alert" className="form-alert error">{submissionError}</p>}
-      <div className="flow-actions"><button className="button button-secondary" type="button" onClick={onBack}>{backLabel}</button><button className="button button-primary" type="submit" disabled={submitting}>Envoyer ma demande <ChevronRight size={18} /></button></div>
+      <div className="flow-actions"><button className="button button-secondary" type="button" onClick={onBack}>{backLabel}</button><button className="button button-primary" type="submit" disabled={submitting}>{estSaisieBackoffice() ? "Enregistrer la souscription" : "Envoyer ma demande"} <ChevronRight size={18} /></button></div>
     </form>
   </div>;
 }
@@ -214,6 +214,7 @@ function formatProductField(field: InsuranceFormField, value: string) {
 }
 
 function RequestConfirmation({ reference, productLabel, vehicleKind, onOpen }: { reference: string; productLabel: string; vehicleKind?: AutomobileVehicleKind; onOpen: () => void }) {
+  if (estSaisieBackoffice()) return <div className="confirmation-page"><span className="confirmation-icon"><CheckCircle2 size={38}/></span><span className="page-eyebrow">Souscription en agence</span><h1>La souscription est enregistrée.</h1><p>Le dossier {reference} est prêt pour la préparation des offres et le choix du client.</p><button className="button button-primary" type="button" onClick={onOpen}>Ouvrir le dossier</button></div>;
   const isVehicleRequest = reference.startsWith("DEM-AUTO-") || reference.startsWith("DEM-MOTO-");
   const timeline = isVehicleRequest
     ? [{ label: "Demande envoyée", done: true }, { label: "Analyse par le gestionnaire", done: false, active: true }, { label: "Préparation des propositions", done: false }, { label: "Propositions disponibles", done: false }, { label: "Choix de l’offre", done: false }, { label: "Échange avec le gestionnaire", done: false }, { label: "Contrat disponible", done: false }]

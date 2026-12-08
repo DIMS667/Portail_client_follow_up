@@ -496,7 +496,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
   return (
     <div className="page-stack request-flow-page auto-request-page">
       <button className="back-link" type="button" onClick={handleTopBack}><ArrowLeft size={17} /> {step === 0 ? "Choisir un autre parcours" : "Étape précédente"}</button>
-      <PageHeader eyebrow="Assurance moto" title="Votre demande en quelques étapes" description="Transmettez les informations utiles à votre gestionnaire. Il analysera ensuite votre besoin et préparera les propositions adaptées." />
+      <PageHeader eyebrow="Assurance moto" title={estSaisieBackoffice() ? "Préparer la souscription du client" : "Votre demande en quelques étapes"} description={estSaisieBackoffice() ? "Renseignez les informations du véhicule, du conducteur et les garanties souhaitées." : "Transmettez les informations utiles à votre gestionnaire. Il analysera ensuite votre besoin et préparera les propositions adaptées."} />
 
       <div className="auto-request-progress">
         <ol className="stepper auto-request-stepper" aria-label="Progression de la demande">
@@ -691,7 +691,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
         {!estSaisieBackoffice() && <div className="auto-request-save"><Save size={15} /><span>Brouillon enregistré automatiquement pendant cette session</span></div>}
         <div className="flow-actions auto-request-actions">
           {step > 0 && <button className="button button-secondary" type="button" onClick={goToPreviousStep}><ChevronLeft size={18} /> Précédent</button>}
-          <button className="button button-primary" type="submit" disabled={submitting}>{submitting ? "Transmission…" : step === STEP_LABELS.length - 1 ? "Envoyer ma demande" : "Continuer"}{!submitting && step < STEP_LABELS.length - 1 && <ChevronRight size={18} />}</button>
+          <button className="button button-primary" type="submit" disabled={submitting}>{submitting ? "Transmission…" : step === STEP_LABELS.length - 1 ? (estSaisieBackoffice() ? "Enregistrer la souscription" : "Envoyer ma demande") : "Continuer"}{!submitting && step < STEP_LABELS.length - 1 && <ChevronRight size={18} />}</button>
         </div>
       </form>
     </div>

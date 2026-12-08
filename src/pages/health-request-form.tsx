@@ -1,3 +1,4 @@
+import { estSaisieBackoffice } from "../services/saisie-backoffice";
 import { useRequestSubmission, type SubmitRequest } from "../services/use-request-submission";
 import { profileParty } from "../services/request-beneficiary";
 import { useMemo, useState, type FormEvent } from "react";
@@ -213,7 +214,7 @@ export function HealthRequestForm({ onBack, onSubmit, insuredPerson, backLabel =
 
       {submissionError && <p role="alert" className="form-alert error">{submissionError}</p>}
       {errors.length > 0 && <div className="health-error-summary" role="alert"><CircleAlert size={19} /><div><strong>Vérifiez les informations suivantes :</strong><ul>{errors.map((error) => <li key={error}>{error}</li>)}</ul></div></div>}
-      <div className="flow-actions health-request-actions"><button className="button button-secondary" type="button" onClick={goBack}>{step === 0 ? backLabel : "Retour"}</button><button className="button button-primary" type="submit" disabled={submitting}>{step === STEP_LABELS.length - 1 ? "Transmettre le questionnaire" : "Continuer"} <ChevronRight size={18} /></button></div>
+      <div className="flow-actions health-request-actions"><button className="button button-secondary" type="button" onClick={goBack}>{step === 0 ? backLabel : "Retour"}</button><button className="button button-primary" type="submit" disabled={submitting}>{step === STEP_LABELS.length - 1 ? (estSaisieBackoffice() ? "Enregistrer la souscription" : "Transmettre le questionnaire") : "Continuer"} <ChevronRight size={18} /></button></div>
     </form>
   </div>;
 }
