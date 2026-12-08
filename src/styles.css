@@ -1329,3 +1329,7 @@ td strong { color: var(--navy); }
   .auto-request-review section > div { grid-template-columns: 1fr; gap: 3px; }
   .auto-request-binary > div { gap: 8px; }
 }
+.saisie-agence-formulaire h1 { font-size: clamp(1.3rem, 3vw, 1.8rem); }
+.saisie-agence-formulaire .page-stack { gap: 20px; }
+.saisie-agence-formulaire .auto-request-card { padding: 22px; }
+@media(max-width:640px) { .saisie-agence-formulaire .auto-request-card { padding: 14px; } }

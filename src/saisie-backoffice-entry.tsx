@@ -7,6 +7,7 @@ import {NewRequestPage} from "./pages/flow-pages";
 import {configurerSaisieBackoffice} from "./services/saisie-backoffice";
 import type {Client} from "./types/domain";
 import "./styles.css";
+import "./saisie-backoffice.css";
 
 function App(){
   const [client,setClient]=useState<Client|null>(null);
@@ -36,10 +37,16 @@ function App(){
       if(canal)parent.postMessage({type:"saisie:taille",canal,hauteur:document.getElementById("root")!.getBoundingClientRect().height+4},location.origin);
     });
     observer.observe(document.getElementById("root")!);
+    let etape="";
+    const navigation=new MutationObserver(()=>{
+      const courante=document.querySelector('[aria-current="step"]')?.textContent??document.querySelector("h1")?.textContent??"";
+      if(canal&&courante!==etape){etape=courante;parent.postMessage({type:"saisie:etape",canal},location.origin)}
+    });
+    navigation.observe(document.getElementById("root")!,{subtree:true,childList:true,attributes:true,attributeFilter:["aria-current"]});
     window.addEventListener("message",recevoir);
     parent.postMessage({type:"saisie:pret"},location.origin);
-    return()=>{observer.disconnect();window.removeEventListener("message",recevoir);};
+    return()=>{observer.disconnect();navigation.disconnect();window.removeEventListener("message",recevoir);};
   },[]);
-  return <main style={{padding:16,maxWidth:1250,margin:"auto"}}>{erreur&&<div role="alert" className="form-alert error">{erreur}</div>}{client?<SaisieClientProvider client={client} onNavigate={()=>undefined}><NewRequestPage/></SaisieClientProvider>:<p>Chargement du formulaire…</p>}</main>;
+  return <main className="saisie-agence-formulaire" style={{padding:8,maxWidth:1250,margin:"auto"}}>{erreur&&<div role="alert" className="form-alert error">{erreur}</div>}{client?<SaisieClientProvider client={client} onNavigate={()=>undefined}><NewRequestPage/></SaisieClientProvider>:<p>Chargement du formulaire…</p>}</main>;
 }
 createRoot(document.getElementById("root")!).render(<App/>);
