@@ -1,3 +1,4 @@
+import {motoGuaranteeOptions,normaliserGarantiesMoto} from "../services/moto-guarantees";
 import {dateCouranteCameroun,dateEffetAutorisee} from "../services/dates";
 import {prefillAgencyMoto} from "../services/prefill-agency-request";
 import { estSaisieBackoffice } from "../services/saisie-backoffice";
@@ -50,19 +51,7 @@ const DRAFT_KEY = "portail-client-demo:moto-request-draft:v5";
 const STEP_LABELS = ["Besoin", "Personnes", "Moto", "Durée", "Garanties", "Vérification"] as const;
 const DURATION_OPTIONS: readonly AutoCoverageDurationMonths[] = [2, 4, 6, 8, 12];
 
-const guaranteeOptions: Array<{ value: MotoGuarantee; label: string; mandatory?: boolean }> = [
-  { value: "civil_liability", label: "Responsabilité Civile", mandatory: true },
-  { value: "ipt", label: "IPT" },
-  { value: "defense_and_recours", label: "Défense et Recours", mandatory: true },
-  { value: "third_party_collision", label: "Tierce Collision" },
-  { value: "all_accident_damage", label: "Dommages Tous Accidents" },
-  { value: "fire", label: "Incendie" },
-  { value: "robbery", label: "Vol Braquage" },
-  { value: "total_theft", label: "Vol Total" },
-  { value: "total_partial_theft", label: "Vol Total / Vol Partiel" },
-  { value: "repair_assistance", label: "Assistance à Réparation" },
-  { value: "advance_on_recours", label: "Avance sur Recours" },
-];
+const guaranteeOptions = motoGuaranteeOptions;
 
 const guaranteeLabels = Object.fromEntries(guaranteeOptions.map(({ value, label }) => [value, label])) as Record<MotoGuarantee, string>;
 
@@ -151,7 +140,7 @@ const initialForm: MotoRequestFormState = {
     carriesFlammableMaterials: null,
     hasTrailer: null,
   },
-  coverage: { durationMonths: null, desiredStartDate: "", guarantees: ["civil_liability", "defense_and_recours"] },
+  coverage: { durationMonths: null, desiredStartDate: "", guarantees: ["civil_liability"] },
   hasVignette: null,
 };
 
@@ -172,7 +161,7 @@ function loadDraft(): MotoDraft {
         coverage: {
           ...initialForm.coverage,
           ...savedForm?.coverage,
-          guarantees: Array.from(new Set(["civil_liability", "defense_and_recours", ...(savedForm?.coverage?.guarantees ?? initialForm.coverage.guarantees)])) as MotoGuarantee[],
+          guarantees: normaliserGarantiesMoto(savedForm?.coverage?.guarantees ?? []),
         },
       },
     };
@@ -287,7 +276,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
     updateForm((current) => ({ ...current, coverage: { ...current.coverage, [key]: value } }));
   };
   const toggleGuarantee = (guarantee: MotoGuarantee) => {
-    if (guarantee === "civil_liability" || guarantee === "defense_and_recours") return;
+    if (guarantee === "civil_liability") return;
     updateForm((current) => {
       const selected = current.coverage.guarantees.includes(guarantee);
       return {
@@ -398,7 +387,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
       coverage: {
         durationMonths: form.coverage.durationMonths as AutoCoverageDurationMonths,
         desiredStartDate: form.coverage.desiredStartDate,
-        guarantees: Array.from(new Set(["civil_liability", "defense_and_recours", ...form.coverage.guarantees])) as MotoGuarantee[],
+        guarantees: normaliserGarantiesMoto(form.coverage.guarantees),
       },
       hasVignette: Boolean(form.hasVignette),
     };
@@ -651,8 +640,8 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
 
         {step === 4 && (
           <section aria-labelledby="auto-request-step-title">
-            <MotoStepHeading number="5" title="Choisissez vos garanties" description="La Responsabilité Civile et la Défense et Recours sont obligatoires. Sélectionnez ensuite les garanties complémentaires qui correspondent à votre besoin." />
-            <div className="auto-request-guarantee-note"><CheckCircle2 size={19} /><div><strong>Deux garanties obligatoires incluses</strong><span>La Responsabilité Civile et la Défense et Recours sont automatiquement sélectionnées et ne peuvent pas être retirées.</span></div></div>
+            <MotoStepHeading number="5" title="Choisissez vos garanties" description="La Responsabilité civile / Recours des tiers incendie est incluse. Vous pouvez ajouter l’Incendie et l’Individuelle accidents pour le conducteur uniquement." />
+            <div className="auto-request-guarantee-note"><CheckCircle2 size={19} /><div><strong>Une garantie obligatoire incluse</strong><span>La Responsabilité civile / Recours des tiers incendie est automatiquement sélectionnée. L’Individuelle accidents couvre uniquement le conducteur.</span></div></div>
             <fieldset className="auto-request-guarantee-grid">
               <legend className="sr-only">Garanties souhaitées</legend>
               {guaranteeOptions.map(({ value, label, mandatory }) => {
@@ -681,7 +670,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 ["Valeur estimée", form.vehicle.estimatedValue ? formatFcfa(Number(form.vehicle.estimatedValue)) : "Non renseignée"],
               ]} />
               <ReviewSection title="Durée et prise d’effet" items={[["Durée", `${form.coverage.durationMonths} mois`], ["Prise d’effet", formatDate(form.coverage.desiredStartDate)]]} />
-              <ReviewSection title="Garanties choisies" items={[["Obligatoires", `${guaranteeLabels.civil_liability} · ${guaranteeLabels.defense_and_recours}`], ["Complémentaires", form.coverage.guarantees.filter((item) => item !== "civil_liability" && item !== "defense_and_recours").map((item) => guaranteeLabels[item]).join(" · ") || "Aucune garantie complémentaire"]]} />
+              <ReviewSection title="Garanties choisies" items={[["Obligatoires", guaranteeLabels.civil_liability], ["Complémentaires", form.coverage.guarantees.filter((item) => item !== "civil_liability").map((item) => guaranteeLabels[item]).join(" · ") || "Aucune garantie complémentaire"]]} />
               <ReviewSection title="Vignette" items={[["Le client possède une vignette", form.hasVignette ? "Oui" : "Non"]]} />
             </div>
             <div className="auto-request-doc-note"><FileText size={20} /><div><strong>Documents à fournir ultérieurement</strong><p>Certains documents pourront être demandés ultérieurement pour finaliser votre dossier. Vous pourrez les déposer dans le module Documents de votre espace client.</p></div></div>

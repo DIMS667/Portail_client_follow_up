@@ -311,7 +311,7 @@ export const solutionPages: Record<SolutionSlug, SolutionPageContent> = {
           src: "/images/insurance-moto.webp",
           alt: "Motocycliste équipé circulant sur une route",
         },
-        highlights: ["Moto, scooter ou tricycle motorisé", "Usage CAT5 ou CAT5 BIS", "Garanties adaptées aux deux-roues"],
+        highlights: ["Responsabilité civile / Recours des tiers incendie", "Incendie", "Individuelle accidents — conducteur uniquement"],
         cta: { label: "Demander une étude moto", href: "/contact?motif=automobile_moto", tone: "primary" },
       },
     ],

@@ -1,3 +1,4 @@
+import {libelleGarantieMoto} from "../services/moto-guarantees";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft, Bell, Bike, Building2, CalendarDays, Car, Check, CheckCircle2, ChevronRight,
@@ -149,19 +150,7 @@ const motoUsageLabels: Record<MotoVehicleUsage, string> = {
   cat5: "CAT5 (Véhicules motorisés à deux ou trois roues)",
   cat5_bis: "CAT5 BIS (Véhicules motorisés à deux ou trois roues pour le transport de passagers à titre payant)",
 };
-const motoGuaranteeLabels: Record<MotoGuarantee, string> = {
-  civil_liability: "Responsabilité Civile",
-  defense_and_recours: "Défense et Recours",
-  third_party_collision: "Tierce Collision",
-  all_accident_damage: "Dommages Tous Accidents",
-  fire: "Incendie",
-  robbery: "Vol Braquage",
-  total_theft: "Vol Total",
-  total_partial_theft: "Vol Total / Vol Partiel",
-  repair_assistance: "Assistance à Réparation",
-  advance_on_recours: "Avance sur Recours",
-  ipt: "IPT",
-};
+
 
 export function DashboardPage() {
   const { store, navigate } = usePortal();
@@ -337,7 +326,7 @@ export function RequestDetailPage({ reference }: { reference: string }) {
   const selfServiceMotoRequest = motoRequest && motoRequest.completionMode !== "broker_delegation"
     ? motoRequest as SelfServiceMotoInsuranceRequestData
     : null;
-  const selectedMotoGuarantees: MotoGuarantee[] = selfServiceMotoRequest?.coverage.guarantees?.length ? Array.from(new Set(["civil_liability", "defense_and_recours", ...selfServiceMotoRequest.coverage.guarantees])) : ["civil_liability", "defense_and_recours"];
+  const selectedMotoGuarantees: MotoGuarantee[] = selfServiceMotoRequest?.coverage.guarantees?.length ? [...selfServiceMotoRequest.coverage.guarantees] : ["civil_liability"];
   const healthRequest = request.healthRequest;
   const requestAdvisor = request.advisor;
   const advisorRole = requestAdvisor ? "Gestionnaire responsable" : "En attente d’affectation";
@@ -375,7 +364,7 @@ export function RequestDetailPage({ reference }: { reference: string }) {
         <section><h3>Personnes liées au contrat</h3><div className="details-grid"><Detail label="Souscripteur" value={selfServiceMotoRequest.subscriber ? `${selfServiceMotoRequest.subscriber.lastName} ${selfServiceMotoRequest.subscriber.firstName}` : `${store.client.lastName} ${store.client.firstName}`} /><Detail label="Assuré" value={selfServiceMotoRequest.insured ? `${selfServiceMotoRequest.insured.lastName} ${selfServiceMotoRequest.insured.firstName}` : `${store.client.lastName} ${store.client.firstName}`} /><Detail label="Conducteur" value={!selfServiceMotoRequest.driver || selfServiceMotoRequest.driver.isSubscriber ? "Le souscripteur" : `${selfServiceMotoRequest.driver.lastName} ${selfServiceMotoRequest.driver.firstNames}`} />{selfServiceMotoRequest.driver && !selfServiceMotoRequest.driver.isSubscriber && <><Detail label="Téléphone du conducteur" value={selfServiceMotoRequest.driver.phone || "Non renseigné"} /><Detail label="Profession du conducteur" value={selfServiceMotoRequest.driver.occupation || "Non renseignée"} /><Detail label="Permis" value={`${selfServiceMotoRequest.driver.licenceNumber || "Non renseigné"} · catégorie ${selfServiceMotoRequest.driver.licenceCategory || "non renseignée"}`} /></>}</div></section>
         <section><h3>Votre moto</h3><div className="details-grid"><Detail label="Moto" value={`${selfServiceMotoRequest.vehicle.brand} ${selfServiceMotoRequest.vehicle.model}`} /><Detail label={selfServiceMotoRequest.vehicle.firstRegistrationDate ? "Date de première mise en circulation" : "Année de mise en circulation"} value={selfServiceMotoRequest.vehicle.firstRegistrationDate ? formatDate(selfServiceMotoRequest.vehicle.firstRegistrationDate) : String(selfServiceMotoRequest.vehicle.year)} /><Detail label="Immatriculation" value={selfServiceMotoRequest.vehicle.registration} /><Detail label="Numéro de châssis" value={selfServiceMotoRequest.vehicle.chassisNumber || "Non renseigné"} /><Detail label="Nombre de places" value={selfServiceMotoRequest.vehicle.seatCount ? String(selfServiceMotoRequest.vehicle.seatCount) : "Non renseigné"} /><Detail label="Énergie" value={motoEnergyLabels[selfServiceMotoRequest.vehicle.energy]} /><Detail label="Cylindrée" value={`${selfServiceMotoRequest.vehicle.cylinderCapacity} cm³`} /><Detail label="Usage" value={motoUsageLabels[selfServiceMotoRequest.vehicle.usage]} /><Detail label="Transport de matières inflammables" value={typeof selfServiceMotoRequest.vehicle.carriesFlammableMaterials === "boolean" ? (selfServiceMotoRequest.vehicle.carriesFlammableMaterials ? "Oui" : "Non") : "Non renseigné"} /><Detail label="Remorque" value={typeof selfServiceMotoRequest.vehicle.hasTrailer === "boolean" ? (selfServiceMotoRequest.vehicle.hasTrailer ? "Oui" : "Non") : "Non renseigné"} />{selfServiceMotoRequest.vehicle.estimatedValue !== null && <Detail label="Valeur estimée de la moto" value={formatFcfa(selfServiceMotoRequest.vehicle.estimatedValue)} />}</div></section>
         <section><h3>Durée et prise d’effet</h3><div className="details-grid"><Detail label="Durée" value={`${selfServiceMotoRequest.coverage.durationMonths} mois`} /><Detail label="Prise d’effet" value={selfServiceMotoRequest.coverage.desiredStartDate ? formatDate(selfServiceMotoRequest.coverage.desiredStartDate) : "Date à confirmer"} /></div></section>
-        <section><h3>Garanties choisies</h3><div className="details-grid"><Detail label="Garanties obligatoires" value={`${motoGuaranteeLabels.civil_liability} · ${motoGuaranteeLabels.defense_and_recours}`} /><Detail label="Garanties complémentaires" value={selectedMotoGuarantees.filter((item) => item !== "civil_liability" && item !== "defense_and_recours").map((item) => motoGuaranteeLabels[item]).join(" · ") || "Aucune garantie complémentaire"} /></div></section>
+        <section><h3>Garanties choisies</h3><div className="details-grid"><Detail label="Garanties demandées" value={selectedMotoGuarantees.map(libelleGarantieMoto).join(" · ")} /></div></section>
         <section><h3>Vignette</h3><div className="details-grid"><Detail label="Le client possède une vignette" value={typeof selfServiceMotoRequest.hasVignette === "boolean" ? (selfServiceMotoRequest.hasVignette ? "Oui" : "Non") : "Non renseignée"} /></div></section>
       </div></section>}
       {!automobileRequest && !motoRequest && request.vehicle && <section className="panel"><div className="panel-heading"><div><span className="page-eyebrow">Informations fournies</span><h2>Véhicule et couverture</h2></div></div><div className="details-grid"><Detail label="Véhicule" value={`${request.vehicle.brand} ${request.vehicle.model}`} /><Detail label="Année" value={request.vehicle.year} /><Detail label="Immatriculation" value={request.vehicle.registration} /><Detail label="Usage" value={request.vehicle.usage} />{request.vehicle.value !== null && <Detail label="Valeur estimée" value={formatFcfa(request.vehicle.value)} />}<Detail label="Couverture" value={request.coverage || "Conseil demandé"} /></div></section>}

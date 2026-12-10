@@ -134,16 +134,8 @@ export type MotoVehicleEnergy = "petrol" | "electric";
 export type MotoVehicleUsage = "cat5" | "cat5_bis";
 export type MotoGuarantee =
   | "civil_liability"
-  | "defense_and_recours"
-  | "third_party_collision"
-  | "all_accident_damage"
   | "fire"
-  | "robbery"
-  | "total_theft"
-  | "total_partial_theft"
-  | "repair_assistance"
-  | "advance_on_recours"
-  | "ipt";
+  | "driver_personal_accident";
 
 export interface SelfServiceMotoInsuranceRequestData {
   completionMode: "self_service";

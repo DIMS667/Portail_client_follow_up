@@ -1,3 +1,4 @@
+import {normaliserGarantiesMoto} from "./moto-guarantees";
 import type {AutoRequestFormState} from "../pages/auto-request-form";
 import type {MotoRequestFormState} from "../pages/moto-request-form";
 import {obtenirRepriseSaisie} from "./saisie-backoffice";
@@ -19,7 +20,7 @@ export function prefillAgencyMoto(initial:MotoRequestFormState):MotoRequestFormS
   return {...initial,requestType:source.contratRenouvelableId?"renewal":"new_vehicle",renewalContractId:source.contratRenouvelableId??"",otherNeed:"",
     driver:{isSubscriber:d.isSubscriber,firstNames:d.firstNames??"",lastName:d.lastName??"",phone:d.phone??"",birthDate:d.birthDate??"",occupation:d.occupation??"",licenceNumber:d.licenceNumber??"",licenceCategory:"A",licenceIssuedOn:d.licenceIssuedOn??"",licenceValidUntil:d.licenceValidUntil??""},
     vehicle:{brand:v.brand,model:v.model,firstRegistrationDate:v.firstRegistrationDate??"",registration:v.registration,energy:v.energy,cylinderCapacity:String(v.cylinderCapacity),seatCount:String(v.seatCount),chassisNumber:v.chassisNumber,usage:v.usage,estimatedValue:v.estimatedValue==null?"":String(v.estimatedValue),carriesFlammableMaterials:v.carriesFlammableMaterials,hasTrailer:v.hasTrailer},
-    coverage:{durationMonths:moto.coverage.durationMonths,desiredStartDate:source.dateEffetSuggeree??"",guarantees:Array.from(new Set(["civil_liability","defense_and_recours",...moto.coverage.guarantees])) as MotoRequestFormState["coverage"]["guarantees"]},hasVignette:moto.hasVignette,
+    coverage:{durationMonths:moto.coverage.durationMonths,desiredStartDate:source.dateEffetSuggeree??"",guarantees:normaliserGarantiesMoto(moto.coverage.guarantees)},hasVignette:moto.hasVignette,
   };
 }
 

@@ -140,10 +140,9 @@ export const insuranceProductForms: Record<
       },
     ],
     coverageOptions: [
-      "Responsabilité civile",
-      "Vol et incendie",
-      "Tous risques",
-      "Je souhaite être conseillé",
+      "Responsabilité civile / Recours des tiers incendie",
+      "Incendie",
+      "Individuelle accidents — conducteur uniquement",
     ],
     startDateKey: "desiredStartDate",
   },

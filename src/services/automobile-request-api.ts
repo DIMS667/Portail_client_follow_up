@@ -68,6 +68,7 @@ const usagesVoitureDepuisApi: Record<string, AutoVehicleUsage> = {
 };
 const garantiesVersApi: Record<AutoGuarantee | MotoGuarantee, string> = {
   civil_liability: "responsabilite_civile",
+  driver_personal_accident: "individuelle_accidents_conducteur",
   ipt: "ipt",
   defense_and_recours: "defense_et_recours",
   glass_all_risk: "bris_glaces_tous_risques",
@@ -85,7 +86,7 @@ const garantiesVersApi: Record<AutoGuarantee | MotoGuarantee, string> = {
 };
 const garantiesDepuisApi = Object.fromEntries(
   Object.entries(garantiesVersApi).map(([portail, api]) => [api, portail]),
-) as Record<string, AutoGuarantee>;
+) as Record<string, AutoGuarantee | MotoGuarantee>;
 const statutsDepuisApi: Record<string, RequestStatus> = {
   nouvelle: "new",
   en_analyse: "under_review",
