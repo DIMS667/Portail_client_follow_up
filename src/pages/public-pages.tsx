@@ -166,7 +166,9 @@ export function RegisterPage() {
     setError(""); setLoading(true);
     try {
       const email = String(data.get("email") || "");
-      await inscrireParEmail({ nom_complet: String(data.get("fullName") || ""), adresse_email: email, numero_telephone: String(data.get("phone") || ""), mot_de_passe: password, confirmation_mot_de_passe: confirm });
+      const nom = String(data.get("lastName") || "").trim();
+      const prenoms = String(data.get("firstNames") || "").trim();
+      await inscrireParEmail({ nom_complet: `${nom} ${prenoms}`, nom, prenoms, adresse_email: email, numero_telephone: String(data.get("phone") || ""), mot_de_passe: password, confirmation_mot_de_passe: confirm });
       setPendingEmail(email);
     } catch (caught) {
       setError(messageErreur(caught));
@@ -215,7 +217,8 @@ export function RegisterPage() {
         <SeparateurGoogle />
         <form className="form-stack" onSubmit={submit}>
           {error && <div className="form-alert error" role="alert">{error}</div>}
-          <label>Nom complet<input name="fullName" autoComplete="name" required /></label>
+          <label>Nom<input name="lastName" autoComplete="family-name" maxLength={80} required /></label>
+          <label>Prénoms<input name="firstNames" autoComplete="given-name" maxLength={79} required /></label>
           <label>Adresse email<input name="email" type="email" autoComplete="email" required /></label>
           <label>Numéro de téléphone<input name="phone" type="tel" autoComplete="tel" placeholder="+237 6 90 00 00 00" required /></label>
           <div className="form-grid"><label>Mot de passe<input name="password" type="password" autoComplete="new-password" minLength={8} required /></label><label>Confirmation<input name="confirm" type="password" autoComplete="new-password" minLength={8} required /></label></div>

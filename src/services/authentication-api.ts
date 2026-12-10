@@ -10,6 +10,8 @@ const AUTH_BASE_URL = `${API_BASE_URL}/api/v1/frontoffice/authentification`;
 export interface CompteClientAuthentifie {
   id: string;
   nom_complet: string;
+  nom?: string | null;
+  prenoms?: string | null;
   adresse_email: string;
   numero_telephone: string;
 }
@@ -94,6 +96,8 @@ async function envoyer<T>(chemin: string, options: RequestInit = {}): Promise<T>
 
 export function inscrireParEmail(entree: {
   nom_complet: string;
+  nom: string;
+  prenoms: string;
   adresse_email: string;
   numero_telephone: string;
   mot_de_passe: string;
@@ -154,6 +158,8 @@ export function obtenirMonCompte() {
 
 export function mettreAJourMonCompte(entree: {
   nomComplet: string;
+  nom: string;
+  prenoms: string;
   numeroTelephone: string;
   adresse: string;
   ville: string;
@@ -164,6 +170,8 @@ export function mettreAJourMonCompte(entree: {
     headers: enteteCsrf(),
     body: JSON.stringify({
       nom_complet: entree.nomComplet,
+      nom: entree.nom,
+      prenoms: entree.prenoms,
       numero_telephone: entree.numeroTelephone,
       adresse: entree.adresse,
       ville: entree.ville,
@@ -195,9 +203,10 @@ function lireCookie(nom: string) {
 }
 
 export function appliquerCompteAuthentifie(store: PortalStore, compte: CompteClientAuthentifie): PortalStore {
-  const morceauxNom = compte.nom_complet.trim().split(/\s+/);
-  const firstName = morceauxNom.shift() || compte.nom_complet;
-  const lastName = morceauxNom.join(" ");
+  // Un nom complet ancien ne permet pas de deviner les noms composés.
+  // Ses parties seront confirmées dans le profil avant la souscription.
+  const lastName = compte.nom || compte.nom_complet;
+  const firstName = compte.prenoms || "";
   return {
     ...store,
     proposals: [],

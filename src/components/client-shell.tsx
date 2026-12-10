@@ -127,7 +127,7 @@ export function ClientShell({ children }: { children: ReactNode }) {
       <div className={portalShellStyles.body}>
         <header className={portalShellStyles.header}>
           <button type="button" className="flex min-w-0 items-center lg:hidden" onClick={() => navigate("/espace")} aria-label="FOLLOW-UP INSURANCE, accueil"><BrandLogo className="w-[150px]" /></button>
-          <div className="hidden gap-0.5 lg:grid"><span className="text-[11px] font-semibold uppercase tracking-[.14em] text-slate-400">Espace personnel</span><strong className="text-[15px] text-slate-900">Bonjour {store.client.firstName}</strong></div>
+          <div className="hidden gap-0.5 lg:grid"><span className="text-[11px] font-semibold uppercase tracking-[.14em] text-slate-400">Espace personnel</span><strong className="text-[15px] text-slate-900">Bonjour {store.client.lastName} {store.client.firstName}</strong></div>
           <div className="flex items-center gap-1.5">
             <div className="relative" ref={notificationsRef}>
               <Button

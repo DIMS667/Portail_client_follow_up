@@ -1,3 +1,4 @@
+import {dateCouranteCameroun,dateEffetAutorisee} from "../services/dates";
 import {prefillAgencyMoto} from "../services/prefill-agency-request";
 import { estSaisieBackoffice } from "../services/saisie-backoffice";
 import { MetierSelect } from "../components/metier-select";
@@ -220,7 +221,7 @@ function validateStep(step: number, form: MotoRequestFormState, renewableContrac
   }
   if (step === 3) {
     if (!form.coverage.durationMonths || !DURATION_OPTIONS.includes(form.coverage.durationMonths)) errors.duration = "Choisissez une durée d’assurance.";
-    if (!form.coverage.desiredStartDate) errors["desired-start-date"] = "Choisissez la date de prise d’effet de votre assurance.";
+    if (!dateEffetAutorisee(form.coverage.desiredStartDate)) errors["desired-start-date"] = "Choisissez aujourd’hui ou une date future pour la prise d’effet.";
     if (form.hasVignette === null) errors["has-vignette"] = "Indiquez si vous avez une vignette.";
   }
   return errors;
@@ -547,8 +548,8 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
           <section aria-labelledby="auto-request-step-title">
             <MotoStepHeading number="2" title="Souscripteur, assuré et conducteur" description="Le souscripteur est le client connecté. La personne assurée est celle choisie au début de la demande. Indiquez ensuite qui conduira la moto." />
             <div className="auto-request-parties-grid">
-              <PartySummary title="Souscripteur" badge="Paie la cotisation" name={`${store.client.firstName} ${store.client.lastName}`} phone={store.client.phone} email={store.client.email} />
-              <PartySummary title="Assuré" badge="Personne couverte" name={`${insured.firstName} ${insured.lastName}`} phone={insured.phone} email={insured.email} />
+              <PartySummary title="Souscripteur" badge="Paie la cotisation" name={`${store.client.lastName} ${store.client.firstName}`} phone={store.client.phone} email={store.client.email} />
+              <PartySummary title="Assuré" badge="Personne couverte" name={`${insured.lastName} ${insured.firstName}`} phone={insured.phone} email={insured.email} />
             </div>
             <div className="auto-request-driver-block">
               <BinaryChoice id="driver-is-subscriber" legend="Le souscripteur est-il également le conducteur ?" value={form.driver.isSubscriber} error={errors["driver-is-subscriber"]} onChange={(value) => {
@@ -631,7 +632,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
             <FieldError id="duration-error" message={errors.duration} />
             <div className="auto-request-date-block">
               <label htmlFor="desired-start-date"><span className="auto-request-label-text">Date souhaitée de prise d’effet <RequiredMark /></span>
-                <input id="desired-start-date" type="date" value={form.coverage.desiredStartDate} required aria-required="true" onChange={(event) => {
+                <input id="desired-start-date" type="date" min={dateCouranteCameroun()} value={form.coverage.desiredStartDate} required aria-required="true" onChange={(event) => {
                   updateCoverage("desiredStartDate", event.target.value);
                   clearError("desired-start-date");
                 }} aria-invalid={Boolean(errors["desired-start-date"])} aria-describedby={errors["desired-start-date"] ? "desired-start-date-error" : undefined} />
@@ -671,7 +672,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
             <MotoStepHeading number="6" title="Vérifiez votre demande" description="Relisez les informations avant de les transmettre à votre gestionnaire." />
             <div className="auto-request-review">
               <ReviewSection title="Votre besoin" items={[["Demande", form.requestType ? requestLabels[form.requestType] : "Non renseigné"], ...(form.requestType === "other" ? [["Précision", form.otherNeed]] as Array<[string, string]> : [])]} />
-              <ReviewSection title="Souscripteur et assuré" items={[["Souscripteur", `${store.client.firstName} ${store.client.lastName}`], ["Assuré", `${insured.firstName} ${insured.lastName}`], ["Conducteur", form.driver.isSubscriber ? "Le souscripteur" : `${form.driver.firstNames} ${form.driver.lastName}`], ...(form.driver.isSubscriber ? [] : [["Permis", `${form.driver.licenceNumber} · catégorie ${form.driver.licenceCategory}`]] as Array<[string, string]>)]} />
+              <ReviewSection title="Souscripteur et assuré" items={[["Souscripteur", `${store.client.lastName} ${store.client.firstName}`], ["Assuré", `${insured.lastName} ${insured.firstName}`], ["Conducteur", form.driver.isSubscriber ? "Le souscripteur" : `${form.driver.lastName} ${form.driver.firstNames}`], ...(form.driver.isSubscriber ? [] : [["Permis", `${form.driver.licenceNumber} · catégorie ${form.driver.licenceCategory}`]] as Array<[string, string]>)]} />
               <ReviewSection title="Votre moto" items={[
                 ["Moto", `${form.vehicle.brand} ${form.vehicle.model}`], ["Première mise en circulation", formatDate(form.vehicle.firstRegistrationDate)],
                 ["Immatriculation", form.vehicle.registration.toUpperCase()], ["Énergie", form.vehicle.energy ? energyLabels[form.vehicle.energy] : "Non renseignée"],

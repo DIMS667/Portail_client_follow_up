@@ -1,3 +1,4 @@
+import {dateCouranteCameroun,dateEffetAutorisee} from "../services/dates";
 import { estSaisieBackoffice, obtenirRepriseSaisie } from "../services/saisie-backoffice";
 import { useRequestSubmission, type SubmitRequest } from "../services/use-request-submission";
 import { profileParty } from "../services/request-beneficiary";
@@ -59,10 +60,10 @@ export function HealthRequestForm({ onBack, onSubmit, insuredPerson, backLabel =
   const { store } = usePortal();
   const insured = insuredPerson ?? profileParty(store.client);
   const historique=obtenirRepriseSaisie()?.request.healthRequest;
-  const reprise=historique?.insuredName.trim().toLocaleLowerCase()===`${insured.firstName} ${insured.lastName}`.trim().toLocaleLowerCase()?historique:undefined;
+  const reprise=historique&&[`${insured.lastName} ${insured.firstName}`,`${insured.firstName} ${insured.lastName}`].some(nom=>nom.trim().toLocaleLowerCase()===historique.insuredName.trim().toLocaleLowerCase())?historique:undefined;
   const [step, setStep] = useState(0);
   const {submit,submitting,submissionError}=useRequestSubmission(onSubmit);
-  const subscriberName = `${store.client.firstName} ${store.client.lastName}`;
+  const subscriberName = `${store.client.lastName} ${store.client.firstName}`;
   const [adhesionFor, setAdhesionFor] = useState<HealthInsuranceRequestData["adhesionFor"] | "">(reprise?.adhesionFor??"");
   const [people, setPeople] = useState<HealthInsuredPerson[]>(() => reprise?.insuredPeople?.length?structuredClone(reprise.insuredPeople).map(p=>({...p,desiredStartDate:""})):[{
     ...emptyPerson("principal", "principal"),
@@ -126,6 +127,8 @@ export function HealthRequestForm({ onBack, onSubmit, insuredPerson, backLabel =
         const name = relationshipLabels[person.relationship];
         if (!person.lastName.trim() || !person.firstNames.trim() || !person.sex || !person.birthDate || !person.city.trim() || !person.occupation.trim() || !person.desiredStartDate) {
           nextErrors.push(`Complétez tous les champs obligatoires pour : ${name}.`);
+        } else if (!dateEffetAutorisee(person.desiredStartDate)) {
+          nextErrors.push(`La date d’adhésion de ${name} doit être aujourd’hui ou une date future.`);
         }
       });
     }
@@ -156,7 +159,7 @@ export function HealthRequestForm({ onBack, onSubmit, insuredPerson, backLabel =
     }
     if (!adhesionFor) return;
     const healthRequest: HealthInsuranceRequestData = {
-      subscriberName, insuredName: `${insured.firstName} ${insured.lastName}`, adhesionFor, insuredPeople: people,
+      subscriberName, insuredName: `${insured.lastName} ${insured.firstName}`, adhesionFor, insuredPeople: people,
       medicalAnswers, ...(familyHistory.trim() ? { familyHistory: familyHistory.trim() } : {}),
       ...(previousInsurance.trim() ? { previousInsurance: previousInsurance.trim() } : {}),
       ...(socialCoverage.trim() ? { socialCoverage: socialCoverage.trim() } : {}),
@@ -188,7 +191,7 @@ export function HealthRequestForm({ onBack, onSubmit, insuredPerson, backLabel =
     <div className="auto-request-progress health-request-progress"><ol className="stepper auto-request-stepper" aria-label="Progression du questionnaire santé">{STEP_LABELS.map((label, index) => <li className={index < step ? "done" : index === step ? "active" : ""} aria-current={index === step ? "step" : undefined} key={label}><span>{index < step ? <Check size={15} /> : index + 1}</span><small>{label}</small></li>)}</ol><p className="auto-request-progress-copy">Étape {step + 1} sur {STEP_LABELS.length} <span>·</span> <strong>{STEP_LABELS[step]}</strong></p></div>
     <form className="flow-card health-request-card" onSubmit={handleSubmit} noValidate>
       {step === 0 && <section><HealthHeading number="1" title="Informations sur le dossier" description="Le souscripteur gère le dossier. L’assuré principal est la personne choisie au début de la demande." />
-        <div className="auto-request-parties-grid health-parties-grid"><HealthPartySummary title="Souscripteur" badge="Paie la cotisation" name={subscriberName} phone={store.client.phone} email={store.client.email} /><HealthPartySummary title="Assuré principal" badge="Personne couverte" name={`${insured.firstName} ${insured.lastName}`} phone={insured.phone} email={insured.email} /></div>
+        <div className="auto-request-parties-grid health-parties-grid"><HealthPartySummary title="Souscripteur" badge="Paie la cotisation" name={subscriberName} phone={store.client.phone} email={store.client.email} /><HealthPartySummary title="Assuré principal" badge="Personne couverte" name={`${insured.lastName} ${insured.firstName}`} phone={insured.phone} email={insured.email} /></div>
         <div className="health-form-grid">
           <HealthField label="L’adhésion est demandée pour" required><select value={adhesionFor} onChange={(event) => setAdhesionFor(event.target.value as HealthInsuranceRequestData["adhesionFor"])}><option value="" disabled>Choisir…</option><option value="employee">Le salarié</option><option value="family">Le salarié et sa famille</option><option value="other">Autre composition</option></select></HealthField>
         </div>
@@ -236,5 +239,5 @@ function HealthPartySummary({ title, badge, name, phone, email }: { title: strin
 }
 
 function PersonFields({ person, update, lockIdentity = false }: { person: HealthInsuredPerson; update: (id: string, key: keyof HealthInsuredPerson, value: string) => void; lockIdentity?: boolean }) {
-  return <div className="health-form-grid"><HealthField label="Nom" required><input value={person.lastName} readOnly={lockIdentity} onChange={(event) => update(person.id, "lastName", event.target.value)} />{lockIdentity && <small className="health-locked-note">Identité de la personne assurée</small>}</HealthField><HealthField label="Prénoms" required><input value={person.firstNames} readOnly={lockIdentity} onChange={(event) => update(person.id, "firstNames", event.target.value)} />{lockIdentity && <small className="health-locked-note">Identité de la personne assurée</small>}</HealthField><HealthField label="Sexe" required><select value={person.sex} onChange={(event) => update(person.id, "sex", event.target.value)}><option value="">Sélectionner</option><option value="female">Femme</option><option value="male">Homme</option></select></HealthField><HealthField label="Nom de jeune fille"><input value={person.maidenName ?? ""} onChange={(event) => update(person.id, "maidenName", event.target.value)} /></HealthField><HealthField label="Date de naissance" required><input type="date" value={person.birthDate} onChange={(event) => update(person.id, "birthDate", event.target.value)} /></HealthField><HealthField label="Résidence / ville" required><input value={person.city} onChange={(event) => update(person.id, "city", event.target.value)} /></HealthField><HealthField label="Profession" required><input value={person.occupation} onChange={(event) => update(person.id, "occupation", event.target.value)} /></HealthField><HealthField label="Date d’adhésion souhaitée" required><input type="date" value={person.desiredStartDate} onChange={(event) => update(person.id, "desiredStartDate", event.target.value)} /></HealthField></div>;
+  return <div className="health-form-grid"><HealthField label="Nom" required><input value={person.lastName} readOnly={lockIdentity} onChange={(event) => update(person.id, "lastName", event.target.value)} />{lockIdentity && <small className="health-locked-note">Identité de la personne assurée</small>}</HealthField><HealthField label="Prénoms" required><input value={person.firstNames} readOnly={lockIdentity} onChange={(event) => update(person.id, "firstNames", event.target.value)} />{lockIdentity && <small className="health-locked-note">Identité de la personne assurée</small>}</HealthField><HealthField label="Sexe" required><select value={person.sex} onChange={(event) => update(person.id, "sex", event.target.value)}><option value="">Sélectionner</option><option value="female">Femme</option><option value="male">Homme</option></select></HealthField><HealthField label="Nom de jeune fille"><input value={person.maidenName ?? ""} onChange={(event) => update(person.id, "maidenName", event.target.value)} /></HealthField><HealthField label="Date de naissance" required><input type="date" value={person.birthDate} onChange={(event) => update(person.id, "birthDate", event.target.value)} /></HealthField><HealthField label="Résidence / ville" required><input value={person.city} onChange={(event) => update(person.id, "city", event.target.value)} /></HealthField><HealthField label="Profession" required><input value={person.occupation} onChange={(event) => update(person.id, "occupation", event.target.value)} /></HealthField><HealthField label="Date d’adhésion souhaitée" required><input type="date" min={dateCouranteCameroun()} value={person.desiredStartDate} onChange={(event) => update(person.id, "desiredStartDate", event.target.value)} /></HealthField></div>;
 }

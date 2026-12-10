@@ -22,8 +22,8 @@ export function RequestPartiesStep({ onConfirm }: { onConfirm: (value: RequestBe
   const [saving, setSaving] = useState(false);
   const profileValid = Boolean(store.client.firstName.trim() && store.client.lastName.trim() && store.client.phone.trim());
   const editingProfile = editing || !profileValid;
-  const fullName = `${store.client.firstName} ${store.client.lastName}`.trim();
-  const initials = `${store.client.firstName.charAt(0)}${store.client.lastName.charAt(0)}`.toUpperCase();
+  const fullName = `${store.client.lastName} ${store.client.firstName}`.trim();
+  const initials = `${store.client.lastName.charAt(0)}${store.client.firstName.charAt(0)}`.toUpperCase();
 
   const saveProfile = async (event: FormEvent) => {
     event.preventDefault();
@@ -34,7 +34,7 @@ export function RequestPartiesStep({ onConfirm }: { onConfirm: (value: RequestBe
     }
     setSaving(true);
     try {
-      const account = await mettreAJourMonCompte({ nomComplet: `${firstName.trim()} ${lastName.trim()}`, numeroTelephone: phone, adresse: store.client.address, ville: store.client.city, preferences: store.client.preferences });
+      const account = await mettreAJourMonCompte({ nomComplet: `${lastName.trim()} ${firstName.trim()}`, nom: lastName.trim(), prenoms: firstName.trim(), numeroTelephone: phone, adresse: store.client.address, ville: store.client.city, preferences: store.client.preferences });
       updateStore(current => ({ ...current, client: { ...current.client, firstName: firstName.trim(), lastName: lastName.trim(), phone: account.numero_telephone } }));
       setEditing(false);
       setConfirmed(false);
@@ -93,11 +93,11 @@ export function RequestPartiesStep({ onConfirm }: { onConfirm: (value: RequestBe
           </div>
           {editingProfile ? (
             <form className="beneficiary-profile-form" onSubmit={saveProfile}>
-              {!profileValid && <p className="beneficiary-profile-notice">Complétez votre nom et votre téléphone pour que votre gestionnaire puisse vous contacter.</p>}
+              {!profileValid && <p className="beneficiary-profile-notice">Vérifiez votre nom et vos prénoms tels qu’ils figurent sur votre pièce d’identité, ainsi que votre numéro de contact.</p>}
               <fieldset className="beneficiary-fields" disabled={saving}>
                 <legend className="sr-only">Mes coordonnées</legend>
-                <label htmlFor="beneficiary-profile-firstname"><span>Prénom(s) <span className="beneficiary-required" aria-hidden="true">*</span></span><input id="beneficiary-profile-firstname" value={firstName} onChange={event => setFirstName(event.target.value)} required maxLength={80} autoComplete="given-name" /></label>
                 <label htmlFor="beneficiary-profile-lastname"><span>Nom <span className="beneficiary-required" aria-hidden="true">*</span></span><input id="beneficiary-profile-lastname" value={lastName} onChange={event => setLastName(event.target.value)} required maxLength={80} autoComplete="family-name" /></label>
+                <label htmlFor="beneficiary-profile-firstname"><span>Prénom(s) <span className="beneficiary-required" aria-hidden="true">*</span></span><input id="beneficiary-profile-firstname" value={firstName} onChange={event => setFirstName(event.target.value)} required maxLength={80} autoComplete="given-name" /></label>
                 <label className="beneficiary-field-full" htmlFor="beneficiary-profile-phone"><span>Numéro de contact <span className="beneficiary-required" aria-hidden="true">*</span></span><input id="beneficiary-profile-phone" type="tel" value={phone} onChange={event => setPhone(event.target.value)} required maxLength={32} autoComplete="tel" /></label>
               </fieldset>
               <div className="beneficiary-profile-actions">
@@ -121,7 +121,7 @@ export function RequestPartiesStep({ onConfirm }: { onConfirm: (value: RequestBe
             <div className="beneficiary-section-heading"><span className="beneficiary-form-icon"><UsersRound size={23} aria-hidden="true" /></span><div><small>La personne qui sera couverte</small><h2>Personne assurée</h2></div></div>
             <p className="beneficiary-form-help">Renseignez les noms tels qu’ils figurent sur sa pièce d’identité. <span>* Champs obligatoires</span></p>
             <div className="beneficiary-fields">
-              {([["firstName", "Prénom(s)", "text"], ["lastName", "Nom", "text"], ["phone", "Téléphone", "tel"], ["email", "E-mail", "email"], ["address", "Adresse", "text"], ["city", "Ville", "text"]] as const).map(([field, label, type]) => {
+              {([["lastName", "Nom", "text"], ["firstName", "Prénom(s)", "text"], ["phone", "Téléphone", "tel"], ["email", "E-mail", "email"], ["address", "Adresse", "text"], ["city", "Ville", "text"]] as const).map(([field, label, type]) => {
                 const required = field === "firstName" || field === "lastName";
                 return <label htmlFor={`beneficiary-insured-${field}`} key={field}><span>{label} {required ? <span className="beneficiary-required" aria-hidden="true">*</span> : <small>(facultatif)</small>}</span><input id={`beneficiary-insured-${field}`} type={type} value={insured[field]} onChange={event => setInsured(current => ({ ...current, [field]: event.target.value }))} required={required} maxLength={field === "phone" ? 32 : field === "address" ? 255 : 100} /></label>;
               })}

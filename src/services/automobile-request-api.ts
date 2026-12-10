@@ -161,6 +161,7 @@ interface DemandeAutomobileApi {
     garanties: string[];
   } | null;
   possede_vignette?: boolean | null;
+  possede_dta?: boolean | null;
   documents: DocumentDemandeApi[];
   statut: string;
   cree_le: string;
@@ -281,7 +282,7 @@ function construireEntree(data: Partial<InsuranceRequest>) {
       date_effet_inconnue: demande.coverage.startDateUnknown ?? false,
       garanties: demande.coverage.guarantees.map((garantie) => garantiesVersApi[garantie]),
     },
-    possede_vignette: demande.hasVignette,
+    ...(estMoto ? {possede_vignette: demande.hasVignette} : {possede_dta: demande.hasVignette}),
     documents: documentsVersApi(data),
   };
   if (estMoto) {
@@ -370,7 +371,7 @@ export function versDemandePortail(api: DemandeAutomobileApi): InsuranceRequest 
       subscriber: personneDepuisApi(api.souscripteur),
       insured: personneDepuisApi(api.assure),
       driver: conducteurDepuisApi(api.conducteur),
-      hasVignette: Boolean(api.possede_vignette),
+      hasVignette: Boolean(api.possede_dta ?? api.possede_vignette),
     };
     if (estMoto) {
       motoRequest = {

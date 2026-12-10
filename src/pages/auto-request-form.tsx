@@ -1,3 +1,4 @@
+import {dateCouranteCameroun,dateEffetAutorisee} from "../services/dates";
 import {prefillAgencyAuto} from "../services/prefill-agency-request";
 import { estSaisieBackoffice } from "../services/saisie-backoffice";
 import { profileParty } from "../services/request-beneficiary";
@@ -326,8 +327,8 @@ function validateStep(step: number, form: AutoRequestFormState, renewableContrac
   if (step === 3) {
     const dureesDisponibles = durationOptionsForUsage(form.vehicle.usage);
     if (!form.coverage.durationMonths || !dureesDisponibles.includes(form.coverage.durationMonths)) errors.duration = "Choisissez une durée disponible pour cet usage.";
-    if (!form.coverage.desiredStartDate) errors["desired-start-date"] = "Choisissez la date de prise d’effet de votre assurance.";
-    if (form.hasVignette === null) errors["has-vignette"] = "Indiquez si vous avez une vignette.";
+    if (!dateEffetAutorisee(form.coverage.desiredStartDate)) errors["desired-start-date"] = "Choisissez aujourd’hui ou une date future pour la prise d’effet.";
+    if (form.hasVignette === null) errors["has-vignette"] = "Indiquez si la DTA est déjà acquittée.";
   }
   return errors;
 }
@@ -353,7 +354,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
   const [renewalRefresh, setRenewalRefresh] = useState(0);
   const eligibleRenewals = renewalContracts.filter(contract => contract.vehicleKind === "car" && isRenewalDue(contract.expirationDate, currentLocalDate()));
   const availableSeatCounts = totalSeatOptionsForUsage(form.vehicle.usage);
-  const tarifDta = form.vehicle.usage && (!concerneLicenceTransport(form.vehicle.usage) || form.vehicle.hasTransportLicence !== null)
+  const tarifDta = form.hasVignette===true ? 0 : form.hasVignette===false && form.vehicle.usage && (!concerneLicenceTransport(form.vehicle.usage) || form.vehicle.hasTransportLicence !== null)
     ? montantDta(form.vehicle.usage, Number(form.vehicle.fiscalPower), form.vehicle.hasTransportLicence)
     : undefined;
 
@@ -687,8 +688,8 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
           <section aria-labelledby="auto-request-step-title">
             <AutoStepHeading number="2" title="Souscripteur, assuré et conducteur habituel" description="Le souscripteur est le client connecté. La personne assurée est celle choisie au début de la demande. Renseignez la personne qui conduit habituellement le véhicule, même s’il s’agit de vous." />
             <div className="auto-request-parties-grid">
-              <PartySummary title="Souscripteur" badge="Paie la cotisation" name={`${store.client.firstName} ${store.client.lastName}`} phone={store.client.phone} email={store.client.email} />
-              <PartySummary title="Assuré" badge="Personne couverte" name={`${insured.firstName} ${insured.lastName}`} phone={insured.phone} email={insured.email} />
+              <PartySummary title="Souscripteur" badge="Paie la cotisation" name={`${store.client.lastName} ${store.client.firstName}`} phone={store.client.phone} email={store.client.email} />
+              <PartySummary title="Assuré" badge="Personne couverte" name={`${insured.lastName} ${insured.firstName}`} phone={insured.phone} email={insured.email} />
             </div>
             <div className="auto-request-driver-block">
               <BinaryChoice id="driver-is-subscriber" legend="Le souscripteur est-il également le conducteur habituel ?" value={form.driver.isSubscriber} error={errors["driver-is-subscriber"]} onChange={(value) => {
@@ -783,7 +784,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 <p className="auto-request-field-help">Sans licence de transport, le tarif général de la DTA s’applique. Votre demande reste possible.</p>
                 {form.vehicle.hasTransportLicence === true && <p className="auto-request-field-help">Vous pourrez déposer la licence de transport dans les Documents de votre dossier.</p>}
               </div>}
-              {tarifDta !== undefined && <p className="self-start rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700" role="status">DTA pour cette puissance fiscale : <strong>{formatFcfa(tarifDta)}</strong> ({concerneLicenceTransport(form.vehicle.usage) && form.vehicle.hasTransportLicence ? "tarif avec LT" : "tarif général"}).</p>}
+              {tarifDta !== undefined && <p className="self-start rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700" role="status">DTA à ajouter : <strong>{formatFcfa(tarifDta)}</strong>. {form.hasVignette ? "Déjà acquittée." : concerneLicenceTransport(form.vehicle.usage) && form.vehicle.hasTransportLicence ? "Tarif avec LT." : "Tarif général."}</p>}
               <BinaryChoice id="vehicle-flammable" legend="Le véhicule transporte-t-il des matières inflammables ?" value={form.vehicle.carriesFlammableMaterials} error={errors["vehicle-flammable"]} onChange={(value) => { updateVehicle("carriesFlammableMaterials", value); clearError("vehicle-flammable"); }} required />
               <BinaryChoice id="vehicle-trailer" legend="Le véhicule utilise-t-il une remorque ?" value={form.vehicle.hasTrailer} error={errors["vehicle-trailer"]} onChange={(value) => { updateVehicle("hasTrailer", value); clearError("vehicle-trailer"); }} required />
             </div>
@@ -806,7 +807,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
             <FieldError id="duration-error" message={errors.duration} />
             <div className="auto-request-date-block">
               <label htmlFor="desired-start-date"><span className="auto-request-label-text">Date souhaitée de prise d’effet <RequiredMark /></span>
-                <input id="desired-start-date" type="date" value={form.coverage.desiredStartDate} required aria-required="true" onChange={(event) => {
+                <input id="desired-start-date" type="date" min={dateCouranteCameroun()} value={form.coverage.desiredStartDate} required aria-required="true" onChange={(event) => {
                   updateCoverage("desiredStartDate", event.target.value);
                   clearError("desired-start-date");
                 }} aria-invalid={Boolean(errors["desired-start-date"])} aria-describedby={errors["desired-start-date"] ? "desired-start-date-error" : undefined} />
@@ -815,7 +816,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
 
             </div>
             <div className="auto-request-duration-vignette">
-              <BinaryChoice id="has-vignette" legend="Avez-vous une vignette ?" value={form.hasVignette} error={errors["has-vignette"]} onChange={(value) => {
+              <BinaryChoice id="has-vignette" legend="La DTA a-t-elle déjà été acquittée ?" value={form.hasVignette} error={errors["has-vignette"]} onChange={(value) => {
                 updateForm((current) => ({ ...current, hasVignette: value }));
                 clearError("has-vignette");
               }} required />
@@ -846,9 +847,9 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
             <AutoStepHeading number="6" title="Vérifiez votre demande" description="Relisez les informations avant de les transmettre à votre gestionnaire." />
             <div className="auto-request-review">
               <ReviewSection title="Votre besoin" items={[["Demande", form.requestType ? requestLabels[form.requestType] : "Non renseigné"], ...(form.requestType === "other" ? [["Précision", form.otherNeed]] as Array<[string, string]> : [])]} />
-              <ReviewSection title="Souscripteur et assuré" items={[["Souscripteur", `${store.client.firstName} ${store.client.lastName}`], ["Assuré", `${insured.firstName} ${insured.lastName}`]]} />
+              <ReviewSection title="Souscripteur et assuré" items={[["Souscripteur", `${store.client.lastName} ${store.client.firstName}`], ["Assuré", `${insured.lastName} ${insured.firstName}`]]} />
               <ReviewSection title="Conducteur habituel" items={[
-                ["Conducteur", form.driver.isSubscriber ? `${store.client.firstName} ${store.client.lastName}` : `${form.driver.firstNames} ${form.driver.lastName}`],
+                ["Conducteur", form.driver.isSubscriber ? `${store.client.lastName} ${store.client.firstName}` : `${form.driver.lastName} ${form.driver.firstNames}`],
                 ["Date de naissance", formatDate(form.driver.birthDate)],
                 ["Profession", driverOccupationLabel(form.driver.occupationCategory, form.driver.occupation)],
                 ["Permis", `${form.driver.licenceNumber} · catégorie ${form.driver.licenceCategory}`],
@@ -866,7 +867,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
               ]} />
               <ReviewSection title="Durée et prise d’effet" items={[["Durée", `${form.coverage.durationMonths} mois`], ["Prise d’effet", formatDate(form.coverage.desiredStartDate)]]} />
               <ReviewSection title="Garanties choisies" items={[["Obligatoires", `${guaranteeLabels.civil_liability} · ${guaranteeLabels.defense_and_recours}`], ["Complémentaires", form.coverage.guarantees.filter((item) => item !== "civil_liability" && item !== "defense_and_recours").map((item) => guaranteeLabels[item]).join(" · ") || "Aucune garantie complémentaire"]]} />
-              <ReviewSection title="Vignette" items={[["Le client possède une vignette", form.hasVignette ? "Oui" : "Non"]]} />
+              <ReviewSection title="DTA" items={[["DTA déjà acquittée", form.hasVignette ? "Oui" : "Non"]]} />
             </div>
             <div className="auto-request-doc-note"><FileText size={20} /><div><strong>Documents à fournir ultérieurement</strong><p>Certains documents pourront être demandés ultérieurement pour finaliser votre dossier. Vous pourrez les déposer dans le module Documents de votre espace client.</p></div></div>
           </section>
