@@ -1,5 +1,6 @@
 import {motoGuaranteeOptions,normaliserGarantiesMoto} from "../services/moto-guarantees";
 import {dateCouranteCameroun,dateEffetAutorisee} from "../services/dates";
+import { dateEcheanceAssurance, lendemain } from "../services/durees-assurance";
 import {prefillAgencyMoto} from "../services/prefill-agency-request";
 import { estSaisieBackoffice } from "../services/saisie-backoffice";
 import { MetierSelect } from "../components/metier-select";
@@ -522,7 +523,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
             {loadingRenewals ? <p className="auto-request-helper">Vérification des contrats à renouveler…</p> : renewalError ? <p className="auto-request-helper" role="status">{renewalError} <button type="button" className="text-link" onClick={() => setRenewalRefresh(value => value + 1)}>Réessayer</button></p> : eligibleRenewals.length === 0 && <p className="auto-request-helper">Le renouvellement sera proposé lorsqu’un de vos contrats actifs arrivera à échéance dans les 30 prochains jours.</p>}
             {form.requestType === "renewal" && <label htmlFor="renewal-contract" className="auto-request-other"><span className="auto-request-label-text">Contrat à renouveler <RequiredMark /></span><select id="renewal-contract" value={form.renewalContractId} disabled={loadingRenewals} aria-invalid={Boolean(errors["renewal-contract"])} onChange={(event) => {
               const contract = eligibleRenewals.find(item => item.id === event.target.value);
-              updateForm(current => ({ ...current, renewalContractId: contract?.id ?? "", ...(contract ? { vehicle: motoRenewalVehicle(contract), coverage: { ...current.coverage, desiredStartDate: contract.expirationDate } } : {}) }));
+              updateForm(current => ({ ...current, renewalContractId: contract?.id ?? "", ...(contract ? { vehicle: motoRenewalVehicle(contract), coverage: { ...current.coverage, desiredStartDate: lendemain(contract.expirationDate) } } : {}) }));
               clearError("renewal-contract");
             }}><option value="">Choisir un contrat</option>{eligibleRenewals.map(contract => <option value={contract.id} key={contract.id}>{contract.policyNumber || contract.reference} · {String(contract.vehicle.immatriculation || "Moto")} · échéance le {formatDate(contract.expirationDate)}</option>)}</select>{eligibleRenewals.filter(contract => contract.id === form.renewalContractId).map(contract => <small className="auto-request-field-help" key={contract.id}>Contrat {contract.policyNumber || contract.reference} · {String(contract.vehicle.immatriculation || "Moto")} · Échéance : {formatDate(contract.expirationDate)}</small>)}<FieldError id="renewal-contract-error" message={errors["renewal-contract"]} /></label>}
             {form.requestType === "other" && <VoiceTextField className="auto-request-other" id="other-need" label="Précisez votre besoin" value={form.otherNeed} onChange={(value) => {
@@ -627,6 +628,10 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 }} aria-invalid={Boolean(errors["desired-start-date"])} aria-describedby={errors["desired-start-date"] ? "desired-start-date-error" : undefined} />
                 <FieldError id="desired-start-date-error" message={errors["desired-start-date"]} />
               </label>
+              <label htmlFor="coverage-expiry-date"><span className="auto-request-label-text">Date d’échéance</span>
+                <input id="coverage-expiry-date" type="date" value={dateEcheanceAssurance(form.coverage.desiredStartDate, form.coverage.durationMonths)} readOnly aria-describedby="coverage-expiry-help" />
+                <small id="coverage-expiry-help" className="auto-request-field-help">Calculée automatiquement selon la date d’effet et la durée. Couverture jusqu’à cette date incluse.</small>
+              </label>
 
             </div>
             <div className="auto-request-duration-vignette">
@@ -669,7 +674,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 ["Matières inflammables", form.vehicle.carriesFlammableMaterials ? "Oui" : "Non"], ["Remorque", form.vehicle.hasTrailer ? "Oui" : "Non"],
                 ["Valeur estimée", form.vehicle.estimatedValue ? formatFcfa(Number(form.vehicle.estimatedValue)) : "Non renseignée"],
               ]} />
-              <ReviewSection title="Durée et prise d’effet" items={[["Durée", `${form.coverage.durationMonths} mois`], ["Prise d’effet", formatDate(form.coverage.desiredStartDate)]]} />
+              <ReviewSection title="Période de couverture" items={[["Durée", `${form.coverage.durationMonths} mois`], ["Prise d’effet", formatDate(form.coverage.desiredStartDate)], ["Échéance incluse", formatDate(dateEcheanceAssurance(form.coverage.desiredStartDate, form.coverage.durationMonths))]]} />
               <ReviewSection title="Garanties choisies" items={[["Obligatoires", guaranteeLabels.civil_liability], ["Complémentaires", form.coverage.guarantees.filter((item) => item !== "civil_liability").map((item) => guaranteeLabels[item]).join(" · ") || "Aucune garantie complémentaire"]]} />
               <ReviewSection title="Vignette" items={[["Le client possède une vignette", form.hasVignette ? "Oui" : "Non"]]} />
             </div>
