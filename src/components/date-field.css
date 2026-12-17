@@ -1,0 +1,6 @@
+.date-field { position: relative; display: block; }
+.date-field > input[type="text"] { width: 100%; padding-right: 42px; }
+.date-field > .date-field-button { position: absolute; top: 50%; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: none; color: #475467; transform: translateY(-50%); cursor: pointer; box-shadow: none; }
+.date-field > .date-field-button:hover, .date-field > .date-field-button:focus-visible { background: #f2f4f7; color: #10294b; }
+/* Champ natif invisible : il ne sert qu'à ouvrir le calendrier du navigateur sous le champ. */
+.date-field > input.date-field-native { position: absolute !important; right: 0 !important; bottom: 0 !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; opacity: 0 !important; pointer-events: none !important; }

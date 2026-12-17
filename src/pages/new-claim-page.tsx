@@ -1,3 +1,4 @@
+import { DateField } from "../components/date-field";
 import { useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -438,7 +439,7 @@ function FlowHeading({ number, icon, title, description }: { number: string; ico
 
 function FormSection({ icon, title, description, className = "", children }: { icon: React.ReactNode; title: string; description: string; className?: string; children: React.ReactNode }) { return <section className={`auto-form-section ${className}`}><header><span>{icon}</span><div><h3>{title}</h3><p>{description}</p></div></header>{children}</section>; }
 
-function TextField({ label, value, onChange, type = "text", required = false, readOnly = false }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; readOnly?: boolean }) { return <label>{label}{required && <small className="auto-required">Requis</small>}<input type={type} value={value} onChange={(event) => onChange(event.target.value)} required={required} readOnly={readOnly} /></label>; }
+function TextField({ label, value, onChange, type = "text", required = false, readOnly = false }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; readOnly?: boolean }) { return <label>{label}{required && <small className="auto-required">Requis</small>}{type === "date" ? <DateField value={value} onChange={onChange} required={required} readOnly={readOnly} /> : <input type={type} value={value} onChange={(event) => onChange(event.target.value)} required={required} readOnly={readOnly} />}</label>; }
 
 function SelectField({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: string[] }) { return <label>{label}<select value={value} onChange={(event) => onChange(event.target.value)}>{!options.includes("") && <option value="" disabled>Choisir…</option>}{options.map((option) => <option key={option || "empty"} value={option}>{option || "Non renseigné"}</option>)}</select></label>; }
 

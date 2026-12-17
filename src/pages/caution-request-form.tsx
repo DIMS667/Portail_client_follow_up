@@ -1,3 +1,4 @@
+import { DateField } from "../components/date-field";
 import {valeurHistorique} from "../services/prefill-agency-request";
 import { estSaisieBackoffice, obtenirRepriseSaisie } from "../services/saisie-backoffice";
 import { useRequestSubmission, type SubmitRequest } from "../services/use-request-submission";
@@ -223,7 +224,7 @@ export function CautionRequestForm({ backLabel = "Choisir un autre parcours", on
             <label>Montant du marché (FCFA) <RequiredMark /><input type="number" min="0" inputMode="numeric" value={values.marketAmount} onChange={(event) => updateValue("marketAmount", event.target.value)} placeholder="Ex. 150 000 000" required /></label>
             <label>Montant de la caution (FCFA) <RequiredMark /><input type="number" min="0" inputMode="numeric" value={values.cautionAmount} onChange={(event) => updateValue("cautionAmount", event.target.value)} placeholder="Ex. 15 000 000" required /></label>
             <label>Banque de domiciliation <small className="field-optional">Facultatif</small><input value={values.bankName} onChange={(event) => updateValue("bankName", event.target.value)} placeholder="Nom de la banque" /></label>
-            <label>Date d’émission souhaitée <RequiredMark /><input type="date" value={values.desiredStartDate} onChange={(event) => updateValue("desiredStartDate", event.target.value)} required /></label>
+            <label>Date d’émission souhaitée <RequiredMark /><DateField value={values.desiredStartDate} onChange={(valeur) => updateValue("desiredStartDate", valeur)} required /></label>
           </div>
         </section>
 

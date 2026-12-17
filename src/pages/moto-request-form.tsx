@@ -1,3 +1,4 @@
+import { DateField } from "../components/date-field";
 import {motoGuaranteeOptions,normaliserGarantiesMoto} from "../services/moto-guarantees";
 import {dateCouranteCameroun,dateEffetAutorisee} from "../services/dates";
 import { dateEcheanceAssurance, lendemain } from "../services/durees-assurance";
@@ -549,13 +550,13 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
               {form.driver.isSubscriber === false && <div className="auto-request-driver-fields"><h3>Informations sur le conducteur</h3><div className="auto-request-form-grid">
                 <VoiceTextField id="driver-last-name" label="Nom" value={form.driver.lastName} onChange={(value) => updateDriver("lastName", value)} error={errors["driver-last-name"]} required />
                 <VoiceTextField id="driver-first-names" label="Prénoms" value={form.driver.firstNames} onChange={(value) => updateDriver("firstNames", value)} error={errors["driver-first-names"]} required />
-                <label htmlFor="driver-birth-date"><span className="auto-request-label-text">Date de naissance <RequiredMark /></span><input id="driver-birth-date" type="date" value={form.driver.birthDate} onChange={(event) => updateDriver("birthDate", event.target.value)} aria-invalid={Boolean(errors["driver-birth-date"])} /><FieldError id="driver-birth-date-error" message={errors["driver-birth-date"]} /></label>
+                <label htmlFor="driver-birth-date"><span className="auto-request-label-text">Date de naissance <RequiredMark /></span><DateField id="driver-birth-date" value={form.driver.birthDate} onChange={(valeur) => updateDriver("birthDate", valeur)} aria-invalid={Boolean(errors["driver-birth-date"])} /><FieldError id="driver-birth-date-error" message={errors["driver-birth-date"]} /></label>
                 <VoiceTextField id="driver-phone" label="Téléphone" value={form.driver.phone} onChange={(value) => updateDriver("phone", value)} error={errors["driver-phone"]} required inputProps={{ type: "tel" }} />
                 <div className="grid gap-2"><label htmlFor="driver-occupation"><span className="auto-request-label-text">Métier du conducteur <RequiredMark /></span></label><MetierSelect id="driver-occupation" value={form.driver.occupation} onChange={metier => updateDriver("occupation", metier.libelle)} required invalid={Boolean(errors["driver-occupation"])} describedBy={errors["driver-occupation"] ? "driver-occupation-error" : undefined}/><FieldError id="driver-occupation-error" message={errors["driver-occupation"]}/></div>
                 <VoiceTextField id="driver-licence-number" label="Numéro du permis" value={form.driver.licenceNumber} onChange={(value) => updateDriver("licenceNumber", value.toUpperCase())} error={errors["driver-licence-number"]} required />
                 <label htmlFor="driver-licence-category"><span className="auto-request-label-text">Catégorie du permis</span><input id="driver-licence-category" value="Catégorie A" readOnly aria-describedby="driver-licence-category-help" /><small id="driver-licence-category-help">Catégorie réservée à la moto, renseignée automatiquement.</small></label>
-                <label htmlFor="driver-licence-issued-on"><span className="auto-request-label-text">Date de délivrance du permis <RequiredMark /></span><input id="driver-licence-issued-on" type="date" value={form.driver.licenceIssuedOn} onChange={(event) => updateDriver("licenceIssuedOn", event.target.value)} aria-invalid={Boolean(errors["driver-licence-issued-on"])} /><FieldError id="driver-licence-issued-on-error" message={errors["driver-licence-issued-on"]} /></label>
-                <label htmlFor="driver-licence-valid-until"><span className="auto-request-label-text">Permis valable jusqu’au <RequiredMark /></span><input id="driver-licence-valid-until" type="date" value={form.driver.licenceValidUntil} onChange={(event) => updateDriver("licenceValidUntil", event.target.value)} aria-invalid={Boolean(errors["driver-licence-valid-until"])} /><FieldError id="driver-licence-valid-until-error" message={errors["driver-licence-valid-until"]} /></label>
+                <label htmlFor="driver-licence-issued-on"><span className="auto-request-label-text">Date de délivrance du permis <RequiredMark /></span><DateField id="driver-licence-issued-on" value={form.driver.licenceIssuedOn} onChange={(valeur) => updateDriver("licenceIssuedOn", valeur)} aria-invalid={Boolean(errors["driver-licence-issued-on"])} /><FieldError id="driver-licence-issued-on-error" message={errors["driver-licence-issued-on"]} /></label>
+                <label htmlFor="driver-licence-valid-until"><span className="auto-request-label-text">Permis valable jusqu’au <RequiredMark /></span><DateField id="driver-licence-valid-until" value={form.driver.licenceValidUntil} onChange={(valeur) => updateDriver("licenceValidUntil", valeur)} aria-invalid={Boolean(errors["driver-licence-valid-until"])} /><FieldError id="driver-licence-valid-until-error" message={errors["driver-licence-valid-until"]} /></label>
               </div></div>}
             </div>
           </section>
@@ -568,7 +569,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
               <VoiceTextField id="vehicle-brand" label="Marque" value={form.vehicle.brand} onChange={(value) => updateVehicle("brand", value)} error={errors["vehicle-brand"]} required inputProps={{ autoComplete: "organization" }} />
               <VoiceTextField id="vehicle-model" label="Modèle" value={form.vehicle.model} onChange={(value) => updateVehicle("model", value)} error={errors["vehicle-model"]} required />
               <label htmlFor="vehicle-first-registration-date"><span className="auto-request-label-text">Date de première mise en circulation <RequiredMark /></span>
-                <input id="vehicle-first-registration-date" type="date" min="1950-01-01" max={currentLocalDate()} value={form.vehicle.firstRegistrationDate} onChange={(event) => updateVehicle("firstRegistrationDate", event.target.value)} aria-invalid={Boolean(errors["vehicle-first-registration-date"])} aria-describedby={errors["vehicle-first-registration-date"] ? "vehicle-first-registration-date-error" : undefined} />
+                <DateField id="vehicle-first-registration-date" min="1950-01-01" max={currentLocalDate()} value={form.vehicle.firstRegistrationDate} onChange={(valeur) => updateVehicle("firstRegistrationDate", valeur)} aria-invalid={Boolean(errors["vehicle-first-registration-date"])} aria-describedby={errors["vehicle-first-registration-date"] ? "vehicle-first-registration-date-error" : undefined} />
                 <FieldError id="vehicle-first-registration-date-error" message={errors["vehicle-first-registration-date"]} />
               </label>
               <VoiceTextField id="vehicle-registration" label="Immatriculation" value={form.vehicle.registration} onChange={(value) => updateVehicle("registration", formatMotoRegistration(value))} error={errors["vehicle-registration"]} required inputProps={{ autoCapitalize: "characters", maxLength: 11, placeholder: "CEMT 551 EA" }} />
@@ -622,14 +623,14 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
             <FieldError id="duration-error" message={errors.duration} />
             <div className="auto-request-date-block">
               <label htmlFor="desired-start-date"><span className="auto-request-label-text">Date souhaitée de prise d’effet <RequiredMark /></span>
-                <input id="desired-start-date" type="date" min={dateCouranteCameroun()} value={form.coverage.desiredStartDate} required aria-required="true" onChange={(event) => {
-                  updateCoverage("desiredStartDate", event.target.value);
+                <DateField id="desired-start-date" min={dateCouranteCameroun()} value={form.coverage.desiredStartDate} required aria-required="true" onChange={(valeur) => {
+                  updateCoverage("desiredStartDate", valeur);
                   clearError("desired-start-date");
                 }} aria-invalid={Boolean(errors["desired-start-date"])} aria-describedby={errors["desired-start-date"] ? "desired-start-date-error" : undefined} />
                 <FieldError id="desired-start-date-error" message={errors["desired-start-date"]} />
               </label>
               <label htmlFor="coverage-expiry-date"><span className="auto-request-label-text">Date d’échéance</span>
-                <input id="coverage-expiry-date" type="date" value={dateEcheanceAssurance(form.coverage.desiredStartDate, form.coverage.durationMonths)} readOnly aria-describedby="coverage-expiry-help" />
+                <DateField id="coverage-expiry-date" value={dateEcheanceAssurance(form.coverage.desiredStartDate, form.coverage.durationMonths)} readOnly aria-describedby="coverage-expiry-help" onChange={() => undefined} />
                 <small id="coverage-expiry-help" className="auto-request-field-help">Calculée automatiquement selon la date d’effet et la durée. Couverture jusqu’à cette date incluse.</small>
               </label>
 
