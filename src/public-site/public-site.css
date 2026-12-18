@@ -255,11 +255,11 @@
 .contract-verification__result { display: grid; gap: 20px; }
 .contract-verification__status { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; padding: 25px; border: 1px solid #a9dbc4; border-radius: 22px; background: linear-gradient(135deg, #edf9f3 0%, #fff 100%); box-shadow: 0 18px 45px rgba(16, 41, 75, .07); }
 .contract-verification__status--brouillon { border-color: #b8ccee; background: linear-gradient(135deg, #eff5ff 0%, #fff 100%); }
-.contract-verification__status--expire { border-color: #e5c88e; background: linear-gradient(135deg, #fff8e9 0%, #fff 100%); }
+.contract-verification__status--expire, .contract-verification__status--suspendu, .contract-verification__status--resilie { border-color: #e5c88e; background: linear-gradient(135deg, #fff8e9 0%, #fff 100%); }
 .contract-verification__status--remplace, .contract-verification__status--invalide { border-color: #edb5ba; background: linear-gradient(135deg, #fff0f1 0%, #fff 100%); }
 .contract-verification__status-icon { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 18px; background: #10704c; color: #fff; }
 .contract-verification__status--brouillon .contract-verification__status-icon { background: #2466ae; }
-.contract-verification__status--expire .contract-verification__status-icon { background: #9d6510; }
+.contract-verification__status--expire .contract-verification__status-icon, .contract-verification__status--suspendu .contract-verification__status-icon, .contract-verification__status--resilie .contract-verification__status-icon { background: #9d6510; }
 .contract-verification__status--remplace .contract-verification__status-icon, .contract-verification__status--invalide .contract-verification__status-icon { background: #bc1827; }
 .contract-verification__status-icon svg { width: 31px; height: 31px; }
 .contract-verification__status p { color: #10704c; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }

@@ -28,6 +28,8 @@ const statusContent: Record<ContractVerificationStatus, { label: string; icon: t
   authentique: { label: "Contrat authentique", icon: BadgeCheck },
   brouillon: { label: "Document authentique en préparation", icon: Clock3 },
   expire: { label: "Contrat authentique expiré", icon: ShieldCheck },
+  suspendu: { label: "Contrat authentique suspendu", icon: AlertTriangle },
+  resilie: { label: "Contrat authentique résilié", icon: AlertTriangle },
   remplace: { label: "Version remplacée", icon: AlertTriangle },
   invalide: { label: "Vérification impossible", icon: AlertTriangle },
 };

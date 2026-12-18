@@ -2,7 +2,7 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL
   || (import.meta.env.DEV ? "http://127.0.0.1:8000" : "https://api.followupassurance.com"))
   .replace(/\/+$/, "");
 
-export type ContractVerificationStatus = "authentique" | "brouillon" | "expire" | "remplace" | "invalide";
+export type ContractVerificationStatus = "authentique" | "brouillon" | "expire" | "suspendu" | "resilie" | "remplace" | "invalide";
 
 export interface ContractVerification {
   statut: ContractVerificationStatus;
