@@ -29,6 +29,7 @@ import { PageHeader } from "../components/portal-ui";
 import { formatDate, formatFcfa } from "../services/portal-service";
 import { carLicenceCategories, driverOccupationLabel, validateAutomobileDriver } from "../services/automobile-driver";
 import { obtenirContratsRenouvelables } from "../services/automobile-request-api";
+import { VEHICLE_VALUE_ERROR, glassLocked, isOptionalVehicleValue, toggleVehicleGuarantee, valuesUsedForPrice } from "../services/vehicle-value-guarantees";
 import { concerneLicenceTransport, montantDta } from "../services/automobile-dta";
 import { carRenewalVehicle, isRenewalDue, type RenewableContract } from "../services/contract-renewal";
 import {
@@ -207,6 +208,7 @@ export interface AutoRequestFormState {
     usage: AutoVehicleUsage | "";
     hasTransportLicence: boolean | null;
     estimatedValue: string;
+    newValue: string;
     carriesFlammableMaterials: boolean | null;
     hasTrailer: boolean | null;
   };
@@ -244,6 +246,7 @@ const initialForm: AutoRequestFormState = {
     usage: "",
     hasTransportLicence: null,
     estimatedValue: "",
+    newValue: "",
     carriesFlammableMaterials: null,
     hasTrailer: null,
   },
@@ -326,6 +329,11 @@ function validateStep(step: number, form: AutoRequestFormState, renewableContrac
     if (form.vehicle.carriesFlammableMaterials === null) errors["vehicle-flammable"] = "Indiquez si le véhicule transporte des matières inflammables.";
     if (form.vehicle.hasTrailer === null) errors["vehicle-trailer"] = "Indiquez si le véhicule utilise une remorque.";
   }
+  if (step === 4) {
+    const values = valuesUsedForPrice(form.coverage.guarantees, form.vehicle.usage);
+    if (values.newValue && !isOptionalVehicleValue(form.vehicle.newValue)) errors["vehicle-new-value"] = VEHICLE_VALUE_ERROR;
+    if (values.estimatedValue && !isOptionalVehicleValue(form.vehicle.estimatedValue)) errors["vehicle-estimated-value"] = VEHICLE_VALUE_ERROR;
+  }
   if (step === 3) {
     const dureesDisponibles = durationOptionsForUsage(form.vehicle.usage);
     if (!form.coverage.durationMonths || !dureesDisponibles.includes(form.coverage.durationMonths)) errors.duration = "Choisissez une durée disponible pour cet usage.";
@@ -355,6 +363,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
   const [renewalError, setRenewalError] = useState("");
   const [renewalRefresh, setRenewalRefresh] = useState(0);
   const eligibleRenewals = renewalContracts.filter(contract => contract.vehicleKind === "car" && isRenewalDue(contract.expirationDate, currentLocalDate()));
+  const priceValues = valuesUsedForPrice(form.coverage.guarantees, form.vehicle.usage);
   const availableSeatCounts = totalSeatOptionsForUsage(form.vehicle.usage);
   const tarifDta = form.hasVignette===true ? 0 : form.hasVignette===false && form.vehicle.usage && (!concerneLicenceTransport(form.vehicle.usage) || form.vehicle.hasTransportLicence !== null)
     ? montantDta(form.vehicle.usage, Number(form.vehicle.fiscalPower), form.vehicle.hasTransportLicence)
@@ -433,9 +442,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
         ...current,
         coverage: {
           ...current.coverage,
-          guarantees: selected
-            ? current.coverage.guarantees.filter((item) => item !== guarantee)
-            : [...current.coverage.guarantees, guarantee],
+          guarantees: toggleVehicleGuarantee(current.coverage.guarantees, guarantee, !selected),
         },
       };
     });
@@ -534,6 +541,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
         usage: form.vehicle.usage as AutoVehicleUsage,
         hasTransportLicence: concerneLicenceTransport(form.vehicle.usage) ? form.vehicle.hasTransportLicence : null,
         estimatedValue: form.vehicle.estimatedValue ? Number(form.vehicle.estimatedValue) : null,
+        newValue: form.vehicle.newValue ? Number(form.vehicle.newValue) : null,
         carriesFlammableMaterials: Boolean(form.vehicle.carriesFlammableMaterials),
         hasTrailer: Boolean(form.vehicle.hasTrailer),
       },
@@ -775,7 +783,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 <small className="auto-request-field-help" id="vehicle-circulation-area-help">Choisissez la zone tarifaire indiquée par votre gestionnaire.</small>
                 <FieldError id="vehicle-circulation-area-error" message={errors["vehicle-circulation-area"]} />
               </label>
-              <label htmlFor="vehicle-estimated-value">Valeur estimée du véhicule <span className="field-optional">Facultatif</span>
+              <label htmlFor="vehicle-estimated-value">Valeur actuelle du véhicule (FCFA) <span className="field-optional">Facultatif</span>
                 <input id="vehicle-estimated-value" type="number" inputMode="numeric" min="1" value={form.vehicle.estimatedValue} onChange={(event) => updateVehicle("estimatedValue", event.target.value)} aria-invalid={Boolean(errors["vehicle-estimated-value"])} aria-describedby={errors["vehicle-estimated-value"] ? "vehicle-estimated-value-error" : undefined} placeholder="À renseigner si vous la connaissez" />
                 <FieldError id="vehicle-estimated-value-error" message={errors["vehicle-estimated-value"]} />
               </label>
@@ -838,12 +846,25 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
               {guaranteeOptions.map(({ value, label, mandatory }) => {
                 const selected = form.coverage.guarantees.includes(value);
                 return <label className={`${selected ? "selected" : ""} ${mandatory ? "mandatory" : ""}`.trim()} key={value}>
-                  <input type="checkbox" value={value} checked={selected} disabled={mandatory} onChange={() => toggleGuarantee(value)} />
+                  <input type="checkbox" value={value} checked={selected} disabled={mandatory || (value === "glass_all_risk" && glassLocked(form.coverage.guarantees))} onChange={() => toggleGuarantee(value)} />
                   <span className="auto-request-guarantee-check">{selected && <Check size={15} />}</span>
-                  <span><strong>{label}</strong><small>{mandatory ? "Obligatoire" : "Facultative"}</small></span>
+                  <span><strong>{label}</strong><small>{mandatory ? "Obligatoire" : value === "glass_all_risk" ? "Inclus avec Dommages Tous Accidents" : "Facultative"}</small></span>
                 </label>;
               })}
             </fieldset>
+            {(priceValues.newValue || priceValues.estimatedValue) && <div className="auto-request-form-grid" style={{ marginTop: 22 }}>
+              {priceValues.newValue && <label htmlFor="vehicle-new-value">Valeur neuve du véhicule (FCFA) <span className="field-optional">Facultatif</span>
+                <input id="vehicle-new-value" type="number" inputMode="numeric" min="1" value={form.vehicle.newValue} onChange={(event) => updateVehicle("newValue", event.target.value)} aria-invalid={Boolean(errors["vehicle-new-value"])} aria-describedby="vehicle-new-value-help" />
+                <small className="auto-request-field-help" id="vehicle-new-value-help">Le prix du véhicule lorsqu’il est neuf.</small>
+                <FieldError id="vehicle-new-value-error" message={errors["vehicle-new-value"]} />
+              </label>}
+              {priceValues.estimatedValue && <label htmlFor="vehicle-estimated-value">Valeur actuelle du véhicule (FCFA) <span className="field-optional">Facultatif</span>
+                <input id="vehicle-estimated-value" type="number" inputMode="numeric" min="1" value={form.vehicle.estimatedValue} onChange={(event) => updateVehicle("estimatedValue", event.target.value)} aria-invalid={Boolean(errors["vehicle-estimated-value"])} aria-describedby="vehicle-estimated-value-help" />
+                <small className="auto-request-field-help" id="vehicle-estimated-value-help">Le prix auquel le véhicule se vendrait aujourd’hui.</small>
+                <FieldError id="vehicle-estimated-value-error" message={errors["vehicle-estimated-value"]} />
+              </label>}
+              <p className="auto-request-field-help">Le prix de ces garanties dépend de la valeur du véhicule. Si vous ne la connaissez pas, votre gestionnaire la complétera avec vous.</p>
+            </div>}
           </section>
         )}
 
@@ -868,7 +889,8 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 ...(concerneLicenceTransport(form.vehicle.usage) ? [["Licence de transport (LT)", form.vehicle.hasTransportLicence ? "Oui" : "Non — tarif général de la DTA"]] as Array<[string, string]> : []),
                 ["Zone de circulation", form.vehicle.circulationArea ? `Zone ${form.vehicle.circulationArea}` : "Non renseignée"],
                 ["Matières inflammables", form.vehicle.carriesFlammableMaterials ? "Oui" : "Non"], ["Remorque", form.vehicle.hasTrailer ? "Oui" : "Non"],
-                ["Valeur estimée", form.vehicle.estimatedValue ? formatFcfa(Number(form.vehicle.estimatedValue)) : "Non renseignée"],
+                ["Valeur actuelle", form.vehicle.estimatedValue ? formatFcfa(Number(form.vehicle.estimatedValue)) : "Non renseignée"],
+                ...(form.vehicle.newValue ? [["Valeur neuve", formatFcfa(Number(form.vehicle.newValue))]] as Array<[string, string]> : []),
               ]} />
               <ReviewSection title="Période de couverture" items={[["Durée", `${form.coverage.durationMonths} mois`], ["Prise d’effet", formatDate(form.coverage.desiredStartDate)], ["Échéance incluse", formatDate(dateEcheanceAssurance(form.coverage.desiredStartDate, form.coverage.durationMonths))]]} />
               <ReviewSection title="Garanties choisies" items={[["Obligatoires", `${guaranteeLabels.civil_liability} · ${guaranteeLabels.defense_and_recours}`], ["Complémentaires", form.coverage.guarantees.filter((item) => item !== "civil_liability" && item !== "defense_and_recours").map((item) => guaranteeLabels[item]).join(" · ") || "Aucune garantie complémentaire"]]} />

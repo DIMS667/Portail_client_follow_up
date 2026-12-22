@@ -125,7 +125,7 @@ function ContractResult({ contract }: { contract: ContractVerification }) {
           <Information label="Date d’effet" value={displayDate(contract.date_effet)} />
           <Information label="Date d’expiration" value={displayDate(contract.date_expiration)} />
           <Information label="Durée" value={`${contract.duree_mois} mois`} />
-          <Information label="Franchise" value={money.format(contract.franchise_xaf)} />
+          <Information label="Franchise" value={contract.franchise_xaf > 0 ? money.format(contract.franchise_xaf) : contract.garanties.some((guarantee) => guarantee.franchise) ? "Selon la garantie" : "Aucune"} />
         </div>
       </section>
 
@@ -155,7 +155,7 @@ function ContractResult({ contract }: { contract: ContractVerification }) {
       <h3><ReceiptText /> Garanties souscrites</h3>
       <div className="contract-verification__guarantees">
         {contract.garanties.map((guarantee, index) => <div key={`${guarantee.libelle}-${index}`}>
-          <span><CheckCircle2 /> <strong>{guarantee.libelle}</strong><small>{guarantee.capital_montant || "Capital selon conditions contractuelles"}{guarantee.franchise ? ` · Franchise : ${guarantee.franchise}` : ""}</small></span>
+          <span><CheckCircle2 /> <strong>{guarantee.libelle}</strong><small>{(guarantee.capital_montant === "Incluse" ? "Déjà comprise dans une autre garantie" : guarantee.capital_montant) || "Capital selon conditions contractuelles"}{guarantee.franchise ? ` · Franchise : ${guarantee.franchise}` : ""}</small></span>
           <strong>{guarantee.prime_xaf ? money.format(guarantee.prime_xaf) : "Incluse"}</strong>
         </div>)}
       </div>

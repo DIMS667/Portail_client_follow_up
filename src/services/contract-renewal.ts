@@ -68,6 +68,7 @@ export function carRenewalVehicle(contract: RenewableContract) {
     ...commonVehicle(contract), category: "tourism" as const,
     energy: contract.vehicle.energie === "diesel" ? "diesel" as const : contract.vehicle.energie === "essence" ? "petrol" as const : "" as const,
     fiscalPower: number(contract.vehicle.puissance_fiscale),
+    newValue: number(contract.vehicle.valeur_neuve),
     circulationArea: text(contract.vehicle.zone_circulation_principale),
     usage: usages[String(contract.vehicle.usage)] ?? "" as const,
     hasTransportLicence: optionalBoolean(contract.vehicle.possede_licence_transport),

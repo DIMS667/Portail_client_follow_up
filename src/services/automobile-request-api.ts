@@ -326,6 +326,7 @@ function construireEntree(data: Partial<InsuranceRequest>) {
       usage: usagesVoitureVersApi[auto.vehicle.usage],
       possede_licence_transport: auto.vehicle.hasTransportLicence ?? null,
       valeur_estimee: auto.vehicle.estimatedValue,
+      valeur_neuve: auto.vehicle.newValue ?? null,
       transporte_matieres_inflammables: auto.vehicle.carriesFlammableMaterials,
       possede_remorque: auto.vehicle.hasTrailer,
     },
@@ -355,6 +356,7 @@ export function versDemandePortail(api: DemandeAutomobileApi): InsuranceRequest 
       chassisNumber: String(vehicule.numero_chassis),
       circulationArea: String(vehicule.zone_circulation_principale ?? ""),
       estimatedValue: vehicule.valeur_estimee == null ? null : Number(vehicule.valeur_estimee),
+      newValue: vehicule.valeur_neuve == null ? null : Number(vehicule.valeur_neuve),
       carriesFlammableMaterials: Boolean(vehicule.transporte_matieres_inflammables),
       hasTrailer: Boolean(vehicule.possede_remorque),
     };

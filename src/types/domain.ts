@@ -109,6 +109,7 @@ export interface SelfServiceAutomobileInsuranceRequestData {
     usage: AutoVehicleUsage;
     hasTransportLicence?: boolean | null;
     estimatedValue: number | null;
+    newValue?: number | null;
     carriesFlammableMaterials: boolean;
     hasTrailer: boolean;
   };
