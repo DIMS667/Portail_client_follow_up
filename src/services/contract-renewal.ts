@@ -60,6 +60,9 @@ function commonVehicle(contract: RenewableContract) {
     estimatedValue: number(vehicle.valeur_estimee),
     carriesFlammableMaterials: optionalBoolean(vehicle.transporte_matieres_inflammables),
     hasTrailer: optionalBoolean(vehicle.possede_remorque),
+    trailerRegistration: text(vehicle.immatriculation_remorque),
+    asacGenre: text(vehicle.genre_asac), asacType: text(vehicle.type_asac),
+    payloadWeight: number(vehicle.charge_utile_kg), emptyWeight: number(vehicle.poids_vide_kg),
   };
 }
 

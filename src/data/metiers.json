@@ -195,6 +195,11 @@
     "categorie": "autre"
   },
   {
+    "code": "chauffeur",
+    "libelle": "Chauffeur",
+    "categorie": "autre"
+  },
+  {
     "code": "chauffeur_de_taxi",
     "libelle": "Chauffeur de taxi",
     "categorie": "autre"

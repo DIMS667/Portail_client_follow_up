@@ -4,6 +4,8 @@ import {dateCouranteCameroun,dateEffetAutorisee} from "../services/dates";
 import { dateEcheanceAssurance, lendemain } from "../services/durees-assurance";
 import {prefillAgencyMoto} from "../services/prefill-agency-request";
 import { estSaisieBackoffice } from "../services/saisie-backoffice";
+import { PartiesAttestationFields, TrailerRegistrationField, VehicleAttestationFields } from "../components/attestation-fields";
+import { emptyParties, emptyVehicleAttestation, initialParties, partyFieldId, partySnapshots, validateParties, validateVehicleAttestation, vehicleAttestationData, motoGenres, type PartiesAttestation } from "../services/attestation";
 import { MetierSelect } from "../components/metier-select";
 import { trouverMetier } from "../services/metiers";
 import { profileParty } from "../services/request-beneficiary";
@@ -107,7 +109,13 @@ export interface MotoRequestFormState {
     estimatedValue: string;
     carriesFlammableMaterials: boolean | null;
     hasTrailer: boolean | null;
+    trailerRegistration: string;
+    asacGenre: string;
+    asacType: string;
+    payloadWeight: string;
+    emptyWeight: string;
   };
+  parties: PartiesAttestation;
   coverage: {
     durationMonths: AutoCoverageDurationMonths | null;
     desiredStartDate: string;
@@ -141,7 +149,9 @@ const initialForm: MotoRequestFormState = {
     estimatedValue: "",
     carriesFlammableMaterials: null,
     hasTrailer: null,
+    ...emptyVehicleAttestation,
   },
+  parties: emptyParties,
   coverage: { durationMonths: null, desiredStartDate: "", guarantees: ["civil_liability"] },
   hasVignette: null,
 };
@@ -172,7 +182,7 @@ function loadDraft(): MotoDraft {
   }
 }
 
-function validateStep(step: number, form: MotoRequestFormState, renewableContracts: RenewableContract[]) {
+function validateStep(step: number, form: MotoRequestFormState, renewableContracts: RenewableContract[], insuringOther: boolean) {
   const errors: Record<string, string> = {};
   if (step === 0) {
     if (!form.requestType) errors["request-type"] = "Choisissez le besoin qui correspond à votre situation.";
@@ -184,13 +194,16 @@ function validateStep(step: number, form: MotoRequestFormState, renewableContrac
     if (form.driver.isSubscriber === false) {
       if (!form.driver.lastName.trim()) errors["driver-last-name"] = "Renseignez le nom du conducteur.";
       if (!form.driver.firstNames.trim()) errors["driver-first-names"] = "Renseignez les prénoms du conducteur.";
-      if (!form.driver.birthDate) errors["driver-birth-date"] = "Renseignez la date de naissance du conducteur.";
       if (!form.driver.phone.trim()) errors["driver-phone"] = "Renseignez le téléphone du conducteur.";
+    }
+    if (form.driver.isSubscriber !== null) {
+      if (!form.driver.birthDate || form.driver.birthDate >= currentLocalDate()) errors["driver-birth-date"] = "Indiquez une date de naissance valide, antérieure à aujourd’hui.";
       if (!trouverMetier(form.driver.occupation)) errors["driver-occupation"] = "Choisissez le métier du conducteur dans la liste.";
       if (!form.driver.licenceNumber.trim()) errors["driver-licence-number"] = "Renseignez le numéro du permis.";
       if (!form.driver.licenceCategory.trim()) errors["driver-licence-category"] = "Renseignez la catégorie du permis.";
       if (!form.driver.licenceIssuedOn) errors["driver-licence-issued-on"] = "Renseignez la date de délivrance du permis.";
       if (!form.driver.licenceValidUntil) errors["driver-licence-valid-until"] = "Renseignez la date de validité du permis.";
+      Object.assign(errors, validateParties(form.parties, insuringOther, form.driver.isSubscriber, currentLocalDate()));
     }
   }
   if (step === 2) {
@@ -209,6 +222,7 @@ function validateStep(step: number, form: MotoRequestFormState, renewableContrac
     if (form.vehicle.estimatedValue && (!Number.isFinite(estimatedValue) || estimatedValue <= 0)) errors["vehicle-estimated-value"] = "Indiquez une valeur positive ou laissez ce champ vide.";
     if (form.vehicle.carriesFlammableMaterials === null) errors["vehicle-flammable"] = "Indiquez si la moto transporte des matières inflammables.";
     if (form.vehicle.hasTrailer === null) errors["vehicle-trailer"] = "Indiquez si la moto utilise une remorque.";
+    Object.assign(errors, validateVehicleAttestation(form.vehicle, true));
   }
   if (step === 3) {
     if (!form.coverage.durationMonths || !DURATION_OPTIONS.includes(form.coverage.durationMonths)) errors.duration = "Choisissez une durée d’assurance.";
@@ -224,10 +238,13 @@ const focusTargets: Record<string, string> = {
   "has-vignette": "has-vignette-yes",
 };
 
-export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "Changer d’assurance" }: { onBack: () => void; onSubmit: (data: Partial<InsuranceRequest>) => Promise<void> | void; insuredPerson?: import("../types/domain").AutomobilePartySnapshot; backLabel?: string }) {
+export function MotoRequestForm({ onBack, onSubmit, insuredPerson, insuringOther = false, backLabel = "Changer d’assurance" }: { onBack: () => void; onSubmit: (data: Partial<InsuranceRequest>) => Promise<void> | void; insuredPerson?: import("../types/domain").AutomobilePartySnapshot; insuringOther?: boolean; backLabel?: string }) {
   const { store } = usePortal();
   const insured = insuredPerson ?? profileParty(store.client);
-  const [draft, setDraft] = useState<MotoDraft>(loadDraft);
+  const [draft, setDraft] = useState<MotoDraft>(() => {
+    const saved = loadDraft();
+    return { ...saved, form: { ...saved.form, parties: initialParties(saved.form.parties, profileParty(store.client), insured) } };
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submissionError, setSubmissionError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -273,6 +290,10 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
   const updateDriver = <K extends keyof MotoRequestFormState["driver"]>(key: K, value: MotoRequestFormState["driver"][K]) => {
     updateForm((current) => ({ ...current, driver: { ...current.driver, [key]: value } }));
     clearError(`driver-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`);
+  };
+  const updateParty = (role: "subscriber" | "insured", field: keyof PartiesAttestation["insured"], value: string) => {
+    updateForm((current) => ({ ...current, parties: { ...current.parties, [role]: { ...current.parties[role], [field]: value } } }));
+    clearError(partyFieldId(role, field));
   };
   const updateCoverage = <K extends keyof MotoRequestFormState["coverage"]>(key: K, value: MotoRequestFormState["coverage"][K]) => {
     updateForm((current) => ({ ...current, coverage: { ...current.coverage, [key]: value } }));
@@ -322,7 +343,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (step < STEP_LABELS.length - 1) {
-      const nextErrors = validateStep(step, form, eligibleRenewals);
+      const nextErrors = validateStep(step, form, eligibleRenewals, insuringOther);
       setErrors(nextErrors);
       if (Object.keys(nextErrors).length > 0) {
         focusFirstError(nextErrors);
@@ -334,7 +355,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
     }
 
     for (let index = 0; index < STEP_LABELS.length - 1; index += 1) {
-      const nextErrors = validateStep(index, form, eligibleRenewals);
+      const nextErrors = validateStep(index, form, eligibleRenewals, insuringOther);
       if (Object.keys(nextErrors).length > 0) {
         setErrors(nextErrors);
         setDraft((current) => ({ ...current, step: index }));
@@ -351,19 +372,19 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
       address: store.client.address,
       city: store.client.city,
     };
+    const people = partySnapshots(form.parties, clientSnapshot, insured, insuringOther, form.driver);
     const motoRequest: SelfServiceMotoInsuranceRequestData = {
       completionMode: "self_service",
       requestType: form.requestType as AutoRequestType,
       ...(form.requestType === "renewal" ? { renewalContractId: form.renewalContractId } : {}),
       ...(form.requestType === "other" ? { otherNeed: form.otherNeed.trim() } : {}),
-      subscriber: clientSnapshot,
-      insured,
-      driver: form.driver.isSubscriber ? { isSubscriber: true, licenceCategory: "A" } : {
-        isSubscriber: false,
-        firstNames: form.driver.firstNames.trim(),
-        lastName: form.driver.lastName.trim(),
+      ...people,
+      driver: {
+        isSubscriber: Boolean(form.driver.isSubscriber),
+        firstNames: form.driver.isSubscriber ? clientSnapshot.firstName : form.driver.firstNames.trim(),
+        lastName: form.driver.isSubscriber ? clientSnapshot.lastName : form.driver.lastName.trim(),
         birthDate: form.driver.birthDate,
-        phone: form.driver.phone.trim(),
+        phone: form.driver.isSubscriber ? clientSnapshot.phone : form.driver.phone.trim(),
         occupation: form.driver.occupation.trim(),
         occupationCategory: trouverMetier(form.driver.occupation)?.categorie,
         licenceNumber: form.driver.licenceNumber.trim().toUpperCase(),
@@ -385,6 +406,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
         estimatedValue: form.vehicle.estimatedValue ? Number(form.vehicle.estimatedValue) : null,
         carriesFlammableMaterials: Boolean(form.vehicle.carriesFlammableMaterials),
         hasTrailer: Boolean(form.vehicle.hasTrailer),
+        ...vehicleAttestationData(form.vehicle, true),
       },
       coverage: {
         durationMonths: form.coverage.durationMonths as AutoCoverageDurationMonths,
@@ -547,11 +569,13 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 updateDriver("isSubscriber", value);
                 clearError("driver-is-subscriber");
               }} required />
-              {form.driver.isSubscriber === false && <div className="auto-request-driver-fields"><h3>Informations sur le conducteur</h3><div className="auto-request-form-grid">
+              {form.driver.isSubscriber !== null && <div className="auto-request-driver-fields"><h3>Informations sur le conducteur</h3>{form.driver.isSubscriber && <p className="auto-request-helper">Votre nom et vos coordonnées sont repris de votre compte. Complétez votre profession et les informations de votre permis.</p>}<div className="auto-request-form-grid">
+                {form.driver.isSubscriber === false && <>
                 <VoiceTextField id="driver-last-name" label="Nom" value={form.driver.lastName} onChange={(value) => updateDriver("lastName", value)} error={errors["driver-last-name"]} required />
                 <VoiceTextField id="driver-first-names" label="Prénoms" value={form.driver.firstNames} onChange={(value) => updateDriver("firstNames", value)} error={errors["driver-first-names"]} required />
+                </>}
                 <label htmlFor="driver-birth-date"><span className="auto-request-label-text">Date de naissance <RequiredMark /></span><DateField id="driver-birth-date" value={form.driver.birthDate} onChange={(valeur) => updateDriver("birthDate", valeur)} aria-invalid={Boolean(errors["driver-birth-date"])} /><FieldError id="driver-birth-date-error" message={errors["driver-birth-date"]} /></label>
-                <VoiceTextField id="driver-phone" label="Téléphone" value={form.driver.phone} onChange={(value) => updateDriver("phone", value)} error={errors["driver-phone"]} required inputProps={{ type: "tel" }} />
+                {form.driver.isSubscriber === false && <VoiceTextField id="driver-phone" label="Téléphone" value={form.driver.phone} onChange={(value) => updateDriver("phone", value)} error={errors["driver-phone"]} required inputProps={{ type: "tel" }} />}
                 <div className="grid gap-2"><label htmlFor="driver-occupation"><span className="auto-request-label-text">Métier du conducteur <RequiredMark /></span></label><MetierSelect id="driver-occupation" value={form.driver.occupation} onChange={metier => updateDriver("occupation", metier.libelle)} required invalid={Boolean(errors["driver-occupation"])} describedBy={errors["driver-occupation"] ? "driver-occupation-error" : undefined}/><FieldError id="driver-occupation-error" message={errors["driver-occupation"]}/></div>
                 <VoiceTextField id="driver-licence-number" label="Numéro du permis" value={form.driver.licenceNumber} onChange={(value) => updateDriver("licenceNumber", value.toUpperCase())} error={errors["driver-licence-number"]} required />
                 <label htmlFor="driver-licence-category"><span className="auto-request-label-text">Catégorie du permis</span><input id="driver-licence-category" value="Catégorie A" readOnly aria-describedby="driver-licence-category-help" /><small id="driver-licence-category-help">Catégorie réservée à la moto, renseignée automatiquement.</small></label>
@@ -559,6 +583,8 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 <label htmlFor="driver-licence-valid-until"><span className="auto-request-label-text">Permis valable jusqu’au <RequiredMark /></span><DateField id="driver-licence-valid-until" value={form.driver.licenceValidUntil} onChange={(valeur) => updateDriver("licenceValidUntil", valeur)} aria-invalid={Boolean(errors["driver-licence-valid-until"])} /><FieldError id="driver-licence-valid-until-error" message={errors["driver-licence-valid-until"]} /></label>
               </div></div>}
             </div>
+            {form.driver.isSubscriber !== null && <PartiesAttestationFields parties={form.parties} insuringOther={insuringOther} subscriberDrives={form.driver.isSubscriber}
+              subscriberName={`${store.client.lastName} ${store.client.firstName}`} insuredName={`${insured.lastName} ${insured.firstName}`} errors={errors} onChange={updateParty} />}
           </section>
         )}
 
@@ -595,6 +621,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 </select>
                 <FieldError id="vehicle-usage-error" message={errors["vehicle-usage"]} />
               </label>
+              <VehicleAttestationFields moto vehicle={form.vehicle} errors={errors} onChange={updateVehicle} />
               <label htmlFor="vehicle-estimated-value">Valeur estimée de la moto <span className="field-optional">Facultatif</span>
                 <input id="vehicle-estimated-value" type="number" inputMode="numeric" min="1" value={form.vehicle.estimatedValue} onChange={(event) => updateVehicle("estimatedValue", event.target.value)} aria-invalid={Boolean(errors["vehicle-estimated-value"])} aria-describedby={errors["vehicle-estimated-value"] ? "vehicle-estimated-value-error" : undefined} placeholder="À renseigner si vous la connaissez" />
                 <FieldError id="vehicle-estimated-value-error" message={errors["vehicle-estimated-value"]} />
@@ -603,6 +630,7 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
             <div className="auto-request-vehicle-questions">
               <BinaryChoice id="vehicle-flammable" legend="La moto transporte-t-elle des matières inflammables ?" value={form.vehicle.carriesFlammableMaterials} error={errors["vehicle-flammable"]} onChange={(value) => { updateVehicle("carriesFlammableMaterials", value); clearError("vehicle-flammable"); }} required />
               <BinaryChoice id="vehicle-trailer" legend="La moto utilise-t-elle une remorque ?" value={form.vehicle.hasTrailer} error={errors["vehicle-trailer"]} onChange={(value) => { updateVehicle("hasTrailer", value); clearError("vehicle-trailer"); }} required />
+              {form.vehicle.hasTrailer && <TrailerRegistrationField vehicle={form.vehicle} errors={errors} onChange={updateVehicle} />}
             </div>
           </section>
         )}
@@ -667,12 +695,12 @@ export function MotoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
             <MotoStepHeading number="6" title="Vérifiez votre demande" description="Relisez les informations avant de les transmettre à votre gestionnaire." />
             <div className="auto-request-review">
               <ReviewSection title="Votre besoin" items={[["Demande", form.requestType ? requestLabels[form.requestType] : "Non renseigné"], ...(form.requestType === "other" ? [["Précision", form.otherNeed]] as Array<[string, string]> : [])]} />
-              <ReviewSection title="Souscripteur et assuré" items={[["Souscripteur", `${store.client.lastName} ${store.client.firstName}`], ["Assuré", `${insured.lastName} ${insured.firstName}`], ["Conducteur", form.driver.isSubscriber ? "Le souscripteur" : `${form.driver.lastName} ${form.driver.firstNames}`], ...(form.driver.isSubscriber ? [] : [["Permis", `${form.driver.licenceNumber} · catégorie ${form.driver.licenceCategory}`]] as Array<[string, string]>)]} />
+              <ReviewSection title="Souscripteur et assuré" items={[["Souscripteur", `${store.client.lastName} ${store.client.firstName}`], ["Assuré", `${insured.lastName} ${insured.firstName}`], ["NIU du souscripteur", form.parties.subscriber.taxId], ["Ville du souscripteur", form.parties.subscriber.city], ...(form.driver.isSubscriber ? [] : [...(insuringOther ? [] : [["Naissance du souscripteur", formatDate(form.parties.subscriber.birthDate)]]), ["Profession du souscripteur", form.parties.subscriber.occupation]] as Array<[string, string]>), ...(insuringOther ? [["Naissance de l’assuré", formatDate(form.parties.insured.birthDate)], ["Téléphone de l’assuré", form.parties.insured.phone], ["NIU de l’assuré", form.parties.insured.taxId], ["Profession de l’assuré", form.parties.insured.occupation], ["Ville de l’assuré", form.parties.insured.city]] as Array<[string, string]> : []), ["Conducteur", form.driver.isSubscriber ? "Le souscripteur" : `${form.driver.lastName} ${form.driver.firstNames}`], ["Naissance du conducteur", formatDate(form.driver.birthDate)], ["Profession du conducteur", form.driver.occupation], ["Permis", `${form.driver.licenceNumber} · catégorie ${form.driver.licenceCategory}`]]} />
               <ReviewSection title="Votre moto" items={[
                 ["Moto", `${form.vehicle.brand} ${form.vehicle.model}`], ["Première mise en circulation", formatDate(form.vehicle.firstRegistrationDate)],
                 ["Immatriculation", form.vehicle.registration.toUpperCase()], ["Énergie", form.vehicle.energy ? energyLabels[form.vehicle.energy] : "Non renseignée"],
                 ["Cylindrée", `${form.vehicle.cylinderCapacity} cm³`], ["Nombre de places", form.vehicle.seatCount], ["Numéro de châssis", form.vehicle.chassisNumber.toUpperCase()], ["Usage", form.vehicle.usage ? usageLabels[form.vehicle.usage] : "Non renseigné"],
-                ["Matières inflammables", form.vehicle.carriesFlammableMaterials ? "Oui" : "Non"], ["Remorque", form.vehicle.hasTrailer ? "Oui" : "Non"],
+                ["Matières inflammables", form.vehicle.carriesFlammableMaterials ? "Oui" : "Non"], ["Remorque", form.vehicle.hasTrailer ? `Oui · ${form.vehicle.trailerRegistration}` : "Non"], ["Genre", motoGenres[form.vehicle.asacGenre] ?? "Non renseigné"],
                 ["Valeur estimée", form.vehicle.estimatedValue ? formatFcfa(Number(form.vehicle.estimatedValue)) : "Non renseignée"],
               ]} />
               <ReviewSection title="Période de couverture" items={[["Durée", `${form.coverage.durationMonths} mois`], ["Prise d’effet", formatDate(form.coverage.desiredStartDate)], ["Échéance incluse", formatDate(dateEcheanceAssurance(form.coverage.desiredStartDate, form.coverage.durationMonths))]]} />

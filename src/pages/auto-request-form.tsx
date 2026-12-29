@@ -4,6 +4,8 @@ import { dateEcheanceAssurance, lendemain } from "../services/durees-assurance";
 import {prefillAgencyAuto} from "../services/prefill-agency-request";
 import { estSaisieBackoffice } from "../services/saisie-backoffice";
 import { profileParty } from "../services/request-beneficiary";
+import { PartiesAttestationFields, TrailerRegistrationField, VehicleAttestationFields } from "../components/attestation-fields";
+import { carGenres, carTypes, completeAsac, emptyParties, emptyVehicleAttestation, initialParties, partyFieldId, partySnapshots, validateParties, validateVehicleAttestation, vehicleAttestationData, withAsacProposals, type PartiesAttestation } from "../services/attestation";
 import { MetierSelect } from "../components/metier-select";
 import { metierDuProfil } from "../services/metiers";
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
@@ -211,7 +213,13 @@ export interface AutoRequestFormState {
     newValue: string;
     carriesFlammableMaterials: boolean | null;
     hasTrailer: boolean | null;
+    trailerRegistration: string;
+    asacGenre: string;
+    asacType: string;
+    payloadWeight: string;
+    emptyWeight: string;
   };
+  parties: PartiesAttestation;
   coverage: {
     durationMonths: AutoCoverageDurationMonths | null;
     desiredStartDate: string;
@@ -249,7 +257,9 @@ const initialForm: AutoRequestFormState = {
     newValue: "",
     carriesFlammableMaterials: null,
     hasTrailer: null,
+    ...emptyVehicleAttestation,
   },
+  parties: emptyParties,
   coverage: { durationMonths: null, desiredStartDate: "", guarantees: ["civil_liability", "defense_and_recours"] },
   hasVignette: null,
 };
@@ -274,14 +284,14 @@ function loadDraft(): AutoDraft {
         },
         vehicle: (() => {
           const usage = savedForm?.vehicle?.usage ?? initialForm.vehicle.usage;
-          return {
+          return completeAsac({
             ...initialForm.vehicle,
             ...savedForm?.vehicle,
             seatCount: normalizedSeatCountForUsage(
               usage,
               savedForm?.vehicle?.seatCount ?? initialForm.vehicle.seatCount,
             ),
-          };
+          });
         })(),
         coverage: {
           ...initialForm.coverage,
@@ -295,7 +305,7 @@ function loadDraft(): AutoDraft {
   }
 }
 
-function validateStep(step: number, form: AutoRequestFormState, renewableContracts: RenewableContract[]) {
+function validateStep(step: number, form: AutoRequestFormState, renewableContracts: RenewableContract[], insuringOther: boolean) {
   const errors: Record<string, string> = {};
   if (step === 0) {
     if (!form.requestType) errors["request-type"] = "Choisissez le besoin qui correspond à votre situation.";
@@ -304,6 +314,7 @@ function validateStep(step: number, form: AutoRequestFormState, renewableContrac
   }
   if (step === 1) {
     Object.assign(errors, validateAutomobileDriver(form.driver, currentLocalDate()));
+    if (form.driver.isSubscriber !== null) Object.assign(errors, validateParties(form.parties, insuringOther, form.driver.isSubscriber, currentLocalDate()));
   }
   if (step === 2) {
     const fiscalPower = Number(form.vehicle.fiscalPower);
@@ -328,6 +339,7 @@ function validateStep(step: number, form: AutoRequestFormState, renewableContrac
     if (form.vehicle.estimatedValue && (!Number.isFinite(estimatedValue) || estimatedValue <= 0)) errors["vehicle-estimated-value"] = "Indiquez une valeur positive ou laissez ce champ vide.";
     if (form.vehicle.carriesFlammableMaterials === null) errors["vehicle-flammable"] = "Indiquez si le véhicule transporte des matières inflammables.";
     if (form.vehicle.hasTrailer === null) errors["vehicle-trailer"] = "Indiquez si le véhicule utilise une remorque.";
+    Object.assign(errors, validateVehicleAttestation(form.vehicle, false));
   }
   if (step === 4) {
     const values = valuesUsedForPrice(form.coverage.guarantees, form.vehicle.usage);
@@ -350,10 +362,13 @@ const focusTargets: Record<string, string> = {
   "vehicle-transport-licence": "vehicle-transport-licence-yes",
 };
 
-export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "Changer d’assurance" }: { onBack: () => void; onSubmit: (data: Partial<InsuranceRequest>) => Promise<void> | void; insuredPerson?: import("../types/domain").AutomobilePartySnapshot; backLabel?: string }) {
+export function AutoRequestForm({ onBack, onSubmit, insuredPerson, insuringOther = false, backLabel = "Changer d’assurance" }: { onBack: () => void; onSubmit: (data: Partial<InsuranceRequest>) => Promise<void> | void; insuredPerson?: import("../types/domain").AutomobilePartySnapshot; insuringOther?: boolean; backLabel?: string }) {
   const { store } = usePortal();
   const insured = insuredPerson ?? profileParty(store.client);
-  const [draft, setDraft] = useState<AutoDraft>(loadDraft);
+  const [draft, setDraft] = useState<AutoDraft>(() => {
+    const saved = loadDraft();
+    return { ...saved, form: { ...saved.form, parties: initialParties(saved.form.parties, profileParty(store.client), insured) } };
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submissionError, setSubmissionError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -398,7 +413,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
     return next;
   });
   const updateVehicle = <K extends keyof AutoRequestFormState["vehicle"]>(key: K, value: AutoRequestFormState["vehicle"][K]) => {
-    updateForm((current) => ({ ...current, vehicle: { ...current.vehicle, [key]: value } }));
+    updateForm((current) => ({ ...current, vehicle: withAsacProposals(current.vehicle, { ...current.vehicle, [key]: value }) }));
     clearError(`vehicle-${String(key).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`);
   };
   const updateUsage = (usage: AutoVehicleUsage | "") => {
@@ -407,12 +422,12 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
       const dureeActuelle = current.coverage.durationMonths;
       return {
         ...current,
-        vehicle: {
+        vehicle: withAsacProposals(current.vehicle, {
           ...current.vehicle,
           usage,
           hasTransportLicence: concerneLicenceTransport(usage) ? current.vehicle.hasTransportLicence : null,
           seatCount: normalizedSeatCountForUsage(usage, current.vehicle.seatCount),
-        },
+        }),
         coverage: {
           ...current.coverage,
           durationMonths:
@@ -423,6 +438,8 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
       };
     });
     clearError("vehicle-usage");
+    clearError("vehicle-asac-genre");
+    clearError("vehicle-asac-type");
     clearError("vehicle-transport-licence");
     clearError("vehicle-seat-count");
     clearError("duration");
@@ -430,6 +447,10 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
   const updateDriver = <K extends keyof AutoRequestFormState["driver"]>(key: K, value: AutoRequestFormState["driver"][K]) => {
     updateForm((current) => ({ ...current, driver: { ...current.driver, [key]: value } }));
     clearError(`driver-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`);
+  };
+  const updateParty = (role: "subscriber" | "insured", field: keyof PartiesAttestation["insured"], value: string) => {
+    updateForm((current) => ({ ...current, parties: { ...current.parties, [role]: { ...current.parties[role], [field]: value } } }));
+    clearError(partyFieldId(role, field));
   };
   const updateCoverage = <K extends keyof AutoRequestFormState["coverage"]>(key: K, value: AutoRequestFormState["coverage"][K]) => {
     updateForm((current) => ({ ...current, coverage: { ...current.coverage, [key]: value } }));
@@ -477,7 +498,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (step < STEP_LABELS.length - 1) {
-      const nextErrors = validateStep(step, form, eligibleRenewals);
+      const nextErrors = validateStep(step, form, eligibleRenewals, insuringOther);
       setErrors(nextErrors);
       if (Object.keys(nextErrors).length > 0) {
         focusFirstError(nextErrors);
@@ -489,7 +510,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
     }
 
     for (let index = 0; index < STEP_LABELS.length - 1; index += 1) {
-      const nextErrors = validateStep(index, form, eligibleRenewals);
+      const nextErrors = validateStep(index, form, eligibleRenewals, insuringOther);
       if (Object.keys(nextErrors).length > 0) {
         setErrors(nextErrors);
         setDraft((current) => ({ ...current, step: index }));
@@ -506,13 +527,16 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
       address: store.client.address,
       city: store.client.city,
     };
+    const people = partySnapshots(form.parties, clientSnapshot, insured, insuringOther, {
+      isSubscriber: form.driver.isSubscriber, birthDate: form.driver.birthDate,
+      occupation: driverOccupationLabel(form.driver.occupationCategory, form.driver.occupation),
+    });
     const automobileRequest: SelfServiceAutomobileInsuranceRequestData = {
       completionMode: "self_service",
       requestType: form.requestType as AutoRequestType,
       ...(form.requestType === "renewal" ? { renewalContractId: form.renewalContractId } : {}),
       ...(form.requestType === "other" ? { otherNeed: form.otherNeed.trim() } : {}),
-      subscriber: clientSnapshot,
-      insured,
+      ...people,
       driver: {
         isSubscriber: Boolean(form.driver.isSubscriber),
         firstNames: form.driver.isSubscriber ? clientSnapshot.firstName : form.driver.firstNames.trim(),
@@ -544,6 +568,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
         newValue: form.vehicle.newValue ? Number(form.vehicle.newValue) : null,
         carriesFlammableMaterials: Boolean(form.vehicle.carriesFlammableMaterials),
         hasTrailer: Boolean(form.vehicle.hasTrailer),
+        ...vehicleAttestationData(form.vehicle, false),
       },
       coverage: {
         durationMonths: form.coverage.durationMonths as AutoCoverageDurationMonths,
@@ -683,7 +708,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
             {loadingRenewals ? <p className="auto-request-helper">Vérification des contrats à renouveler…</p> : renewalError ? <p className="auto-request-helper" role="status">{renewalError} <button type="button" className="text-link" onClick={() => setRenewalRefresh(value => value + 1)}>Réessayer</button></p> : eligibleRenewals.length === 0 && <p className="auto-request-helper">Le renouvellement sera proposé lorsqu’un de vos contrats actifs arrivera à échéance dans les 30 prochains jours.</p>}
             {form.requestType === "renewal" && <label htmlFor="renewal-contract" className="auto-request-other"><span className="auto-request-label-text">Contrat à renouveler <RequiredMark /></span><select id="renewal-contract" value={form.renewalContractId} disabled={loadingRenewals} aria-invalid={Boolean(errors["renewal-contract"])} onChange={(event) => {
               const contract = eligibleRenewals.find(item => item.id === event.target.value);
-              updateForm(current => ({ ...current, renewalContractId: contract?.id ?? "", ...(contract ? { vehicle: carRenewalVehicle(contract), coverage: { ...current.coverage, desiredStartDate: lendemain(contract.expirationDate) } } : {}) }));
+              updateForm(current => ({ ...current, renewalContractId: contract?.id ?? "", ...(contract ? { vehicle: completeAsac(carRenewalVehicle(contract)), coverage: { ...current.coverage, desiredStartDate: lendemain(contract.expirationDate) } } : {}) }));
               clearError("renewal-contract");
             }}><option value="">Choisir un contrat</option>{eligibleRenewals.map(contract => <option value={contract.id} key={contract.id}>{contract.policyNumber || contract.reference} · {String(contract.vehicle.immatriculation || "Véhicule")} · échéance le {formatDate(contract.expirationDate)}</option>)}</select>{eligibleRenewals.filter(contract => contract.id === form.renewalContractId).map(contract => <small className="auto-request-field-help" key={contract.id}>Contrat {contract.policyNumber || contract.reference} · {String(contract.vehicle.immatriculation || "Véhicule")} · Échéance : {formatDate(contract.expirationDate)}</small>)}<FieldError id="renewal-contract-error" message={errors["renewal-contract"]} /></label>}
             {form.requestType === "other" && <VoiceTextField className="auto-request-other" id="other-need" label="Précisez votre besoin" value={form.otherNeed} onChange={(value) => {
@@ -725,6 +750,8 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 <label htmlFor="driver-licence-valid-until"><span className="auto-request-label-text">Permis valable jusqu’au <RequiredMark /></span><DateField id="driver-licence-valid-until" min={form.driver.licenceIssuedOn || undefined} value={form.driver.licenceValidUntil} onChange={(valeur) => updateDriver("licenceValidUntil", valeur)} aria-invalid={Boolean(errors["driver-licence-valid-until"])} aria-describedby={errors["driver-licence-valid-until"] ? "driver-licence-valid-until-error" : undefined} /><FieldError id="driver-licence-valid-until-error" message={errors["driver-licence-valid-until"]} /></label>
               </div></div>}
             </div>
+            {form.driver.isSubscriber !== null && <PartiesAttestationFields parties={form.parties} insuringOther={insuringOther} subscriberDrives={form.driver.isSubscriber}
+              subscriberName={`${store.client.lastName} ${store.client.firstName}`} insuredName={`${insured.lastName} ${insured.firstName}`} errors={errors} onChange={updateParty} />}
           </section>
         )}
 
@@ -783,6 +810,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 <small className="auto-request-field-help" id="vehicle-circulation-area-help">Choisissez la zone tarifaire indiquée par votre gestionnaire.</small>
                 <FieldError id="vehicle-circulation-area-error" message={errors["vehicle-circulation-area"]} />
               </label>
+              <VehicleAttestationFields vehicle={form.vehicle} errors={errors} onChange={updateVehicle} />
               <label htmlFor="vehicle-estimated-value">Valeur actuelle du véhicule (FCFA) <span className="field-optional">Facultatif</span>
                 <input id="vehicle-estimated-value" type="number" inputMode="numeric" min="1" value={form.vehicle.estimatedValue} onChange={(event) => updateVehicle("estimatedValue", event.target.value)} aria-invalid={Boolean(errors["vehicle-estimated-value"])} aria-describedby={errors["vehicle-estimated-value"] ? "vehicle-estimated-value-error" : undefined} placeholder="À renseigner si vous la connaissez" />
                 <FieldError id="vehicle-estimated-value-error" message={errors["vehicle-estimated-value"]} />
@@ -797,6 +825,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
               {tarifDta !== undefined && <p className="self-start rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700" role="status">DTA à ajouter : <strong>{formatFcfa(tarifDta)}</strong>. {form.hasVignette ? "Déjà acquittée." : concerneLicenceTransport(form.vehicle.usage) && form.vehicle.hasTransportLicence ? "Tarif avec LT." : "Tarif général."}</p>}
               <BinaryChoice id="vehicle-flammable" legend="Le véhicule transporte-t-il des matières inflammables ?" value={form.vehicle.carriesFlammableMaterials} error={errors["vehicle-flammable"]} onChange={(value) => { updateVehicle("carriesFlammableMaterials", value); clearError("vehicle-flammable"); }} required />
               <BinaryChoice id="vehicle-trailer" legend="Le véhicule utilise-t-il une remorque ?" value={form.vehicle.hasTrailer} error={errors["vehicle-trailer"]} onChange={(value) => { updateVehicle("hasTrailer", value); clearError("vehicle-trailer"); }} required />
+              {form.vehicle.hasTrailer && <TrailerRegistrationField vehicle={form.vehicle} errors={errors} onChange={updateVehicle} />}
             </div>
           </section>
         )}
@@ -873,7 +902,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
             <AutoStepHeading number="6" title="Vérifiez votre demande" description="Relisez les informations avant de les transmettre à votre gestionnaire." />
             <div className="auto-request-review">
               <ReviewSection title="Votre besoin" items={[["Demande", form.requestType ? requestLabels[form.requestType] : "Non renseigné"], ...(form.requestType === "other" ? [["Précision", form.otherNeed]] as Array<[string, string]> : [])]} />
-              <ReviewSection title="Souscripteur et assuré" items={[["Souscripteur", `${store.client.lastName} ${store.client.firstName}`], ["Assuré", `${insured.lastName} ${insured.firstName}`]]} />
+              <ReviewSection title="Souscripteur et assuré" items={[["Souscripteur", `${store.client.lastName} ${store.client.firstName}`], ["Assuré", `${insured.lastName} ${insured.firstName}`], ["NIU du souscripteur", form.parties.subscriber.taxId], ["Ville du souscripteur", form.parties.subscriber.city], ...(form.driver.isSubscriber ? [] : [...(insuringOther ? [] : [["Naissance du souscripteur", formatDate(form.parties.subscriber.birthDate)]]), ["Profession du souscripteur", form.parties.subscriber.occupation]] as Array<[string, string]>), ...(insuringOther ? [["Naissance de l’assuré", formatDate(form.parties.insured.birthDate)], ["Téléphone de l’assuré", form.parties.insured.phone], ["NIU de l’assuré", form.parties.insured.taxId], ["Profession de l’assuré", form.parties.insured.occupation], ["Ville de l’assuré", form.parties.insured.city]] as Array<[string, string]> : [])]} />
               <ReviewSection title="Conducteur habituel" items={[
                 ["Conducteur", form.driver.isSubscriber ? `${store.client.lastName} ${store.client.firstName}` : `${form.driver.lastName} ${form.driver.firstNames}`],
                 ["Date de naissance", formatDate(form.driver.birthDate)],
@@ -888,7 +917,7 @@ export function AutoRequestForm({ onBack, onSubmit, insuredPerson, backLabel = "
                 ["Puissance fiscale", `${form.vehicle.fiscalPower} CV`], ["Nombre de places", form.vehicle.seatCount], ["Numéro de châssis", form.vehicle.chassisNumber.toUpperCase()], ["Usage", form.vehicle.usage ? usageLabels[form.vehicle.usage] : "Non renseigné"],
                 ...(concerneLicenceTransport(form.vehicle.usage) ? [["Licence de transport (LT)", form.vehicle.hasTransportLicence ? "Oui" : "Non — tarif général de la DTA"]] as Array<[string, string]> : []),
                 ["Zone de circulation", form.vehicle.circulationArea ? `Zone ${form.vehicle.circulationArea}` : "Non renseignée"],
-                ["Matières inflammables", form.vehicle.carriesFlammableMaterials ? "Oui" : "Non"], ["Remorque", form.vehicle.hasTrailer ? "Oui" : "Non"],
+                ["Matières inflammables", form.vehicle.carriesFlammableMaterials ? "Oui" : "Non"], ["Remorque", form.vehicle.hasTrailer ? `Oui · ${form.vehicle.trailerRegistration}` : "Non"], ["Genre", carGenres[form.vehicle.asacGenre] ?? "Non renseigné"], ["Type", carTypes[form.vehicle.asacType] ?? "Non renseigné"],
                 ["Valeur actuelle", form.vehicle.estimatedValue ? formatFcfa(Number(form.vehicle.estimatedValue)) : "Non renseignée"],
                 ...(form.vehicle.newValue ? [["Valeur neuve", formatFcfa(Number(form.vehicle.newValue))]] as Array<[string, string]> : []),
               ]} />

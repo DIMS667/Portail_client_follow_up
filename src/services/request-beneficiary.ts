@@ -9,6 +9,7 @@ export function beneficiaryToApi(beneficiary: RequestBeneficiary) {
   return { pour_autrui: beneficiary.kind === "other", profil_confirme: true as const, assure: {
     prenom: person.firstName, nom: person.lastName, telephone: person.phone,
     adresse_email: person.email || null, adresse: person.address, ville: person.city,
+    date_naissance: person.birthDate || null, profession: person.occupation ?? "", nui: person.taxId ?? "",
   } };
 }
 

@@ -6,11 +6,13 @@ import type {
   AutoVehicleUsage,
   AutomobileDriver,
   AutomobileInsuranceRequestData,
+  AutomobilePartySnapshot,
   InsuranceRequest,
   MotoGuarantee,
   MotoInsuranceRequestData,
   RequestStatus,
   StatusEvent,
+  VehicleAttestationData,
 } from "../types/domain";
 import { ErreurApi } from "./authentication-api";
 import { mapRenewableContract, type RenewableContract } from "./contract-renewal";
@@ -106,6 +108,9 @@ interface PersonneApi {
   adresse_email: string | null;
   adresse: string;
   ville: string;
+  date_naissance?: string | null;
+  profession?: string;
+  nui?: string;
 }
 
 interface DocumentDemandeApi {
@@ -188,9 +193,7 @@ const chaineStatuts: Array<{ statut: string; libelle: string }> = [
   { statut: "finalisee", libelle: "Demande terminée" },
 ];
 
-function personneVersApi(personne: {
-  firstName: string; lastName: string; phone: string; email: string; address: string; city: string;
-}): PersonneApi {
+function personneVersApi(personne: AutomobilePartySnapshot): PersonneApi {
   return {
     prenom: personne.firstName,
     nom: personne.lastName || personne.firstName,
@@ -198,8 +201,20 @@ function personneVersApi(personne: {
     adresse_email: personne.email,
     adresse: personne.address,
     ville: personne.city,
+    date_naissance: personne.birthDate || null,
+    profession: personne.occupation ?? "",
+    nui: personne.taxId ?? "",
   };
 }
+
+/** Genre, type, poids et remorque de l'attestation. */
+const attestationVersApi = (vehicule: VehicleAttestationData) => ({
+  genre_asac: vehicule.asacGenre || null,
+  type_asac: vehicule.asacType || null,
+  charge_utile_kg: vehicule.payloadWeight ?? null,
+  poids_vide_kg: vehicule.emptyWeight ?? null,
+  immatriculation_remorque: vehicule.trailerRegistration || null,
+});
 
 function personneDepuisApi(personne: PersonneApi) {
   return {
@@ -209,6 +224,9 @@ function personneDepuisApi(personne: PersonneApi) {
     email: personne.adresse_email ?? "",
     address: personne.adresse,
     city: personne.ville,
+    birthDate: personne.date_naissance ?? undefined,
+    occupation: personne.profession || undefined,
+    taxId: personne.nui || undefined,
   };
 }
 
@@ -305,6 +323,7 @@ function construireEntree(data: Partial<InsuranceRequest>) {
         valeur_estimee: moto.vehicle.estimatedValue,
         transporte_matieres_inflammables: moto.vehicle.carriesFlammableMaterials,
         possede_remorque: moto.vehicle.hasTrailer,
+        ...attestationVersApi(moto.vehicle),
       },
     };
   }
@@ -329,6 +348,7 @@ function construireEntree(data: Partial<InsuranceRequest>) {
       valeur_neuve: auto.vehicle.newValue ?? null,
       transporte_matieres_inflammables: auto.vehicle.carriesFlammableMaterials,
       possede_remorque: auto.vehicle.hasTrailer,
+      ...attestationVersApi(auto.vehicle),
     },
   };
 }
@@ -359,6 +379,11 @@ export function versDemandePortail(api: DemandeAutomobileApi): InsuranceRequest 
       newValue: vehicule.valeur_neuve == null ? null : Number(vehicule.valeur_neuve),
       carriesFlammableMaterials: Boolean(vehicule.transporte_matieres_inflammables),
       hasTrailer: Boolean(vehicule.possede_remorque),
+      asacGenre: typeof vehicule.genre_asac === "string" ? vehicule.genre_asac : undefined,
+      asacType: typeof vehicule.type_asac === "string" ? vehicule.type_asac : undefined,
+      payloadWeight: vehicule.charge_utile_kg == null ? null : Number(vehicule.charge_utile_kg),
+      emptyWeight: vehicule.poids_vide_kg == null ? null : Number(vehicule.poids_vide_kg),
+      trailerRegistration: typeof vehicule.immatriculation_remorque === "string" ? vehicule.immatriculation_remorque : null,
     };
     const couverture = {
       durationMonths: api.couverture.duree_mois,
@@ -503,10 +528,14 @@ function enteteCsrf(): HeadersInit {
 }
 
 export async function creerDemandeAutomobile(data: Partial<InsuranceRequest>) {
+  const demande = data.vehicleKind === "moto" ? data.motoRequest : data.automobileRequest;
+  // L'assuré complété dans le formulaire (NIU, profession, ville…) remplace celui choisi au début.
+  const beneficiaire = data.beneficiary && beneficiaryToApi(demande?.completionMode === "self_service"
+    ? { ...data.beneficiary, insured: demande.insured } : data.beneficiary);
   const resultat = await envoyer<DemandeAutomobileApi>("", {
     method: "POST",
     headers: enteteCsrf(),
-    body: JSON.stringify({ ...construireEntree(data), ...(data.beneficiary ? { beneficiaire: beneficiaryToApi(data.beneficiary) } : {}) }),
+    body: JSON.stringify({ ...construireEntree(data), ...(beneficiaire ? { beneficiaire } : {}) }),
   });
   return versDemandePortail(resultat);
 }

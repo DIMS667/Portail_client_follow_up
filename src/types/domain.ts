@@ -43,6 +43,18 @@ export interface AutomobilePartySnapshot {
   email: string;
   address: string;
   city: string;
+  /** Demandés pour l'attestation d'assurance. */
+  birthDate?: string;
+  occupation?: string;
+  taxId?: string;
+}
+/** Informations du véhicule demandées pour l'attestation d'assurance. */
+export interface VehicleAttestationData {
+  asacGenre?: string;
+  asacType?: string;
+  payloadWeight?: number | null;
+  emptyWeight?: number | null;
+  trailerRegistration?: string | null;
 }
 export interface AutomobileDriver {
   isSubscriber: boolean;
@@ -94,7 +106,7 @@ export interface SelfServiceAutomobileInsuranceRequestData {
   subscriber: AutomobilePartySnapshot;
   insured: AutomobilePartySnapshot;
   driver: AutomobileDriver;
-  vehicle: {
+  vehicle: VehicleAttestationData & {
     category: AutoVehicleCategory;
     brand: string;
     model: string;
@@ -146,7 +158,7 @@ export interface SelfServiceMotoInsuranceRequestData {
   subscriber: AutomobilePartySnapshot;
   insured: AutomobilePartySnapshot;
   driver: AutomobileDriver;
-  vehicle: {
+  vehicle: VehicleAttestationData & {
     brand: string;
     model: string;
     year: number;
